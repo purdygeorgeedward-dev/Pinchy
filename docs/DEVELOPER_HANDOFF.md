@@ -76,3 +76,4 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 
 - Dec 29, 2026: batch 0 (setup). Not built, not compiled.
 - Dec 29, 2026: batch 1 (pinch zoom, list and grid; then text editor). Not built, not compiled.
+- Dec 29, 2026: version 0.1.0-alpha.1 (code 41). Owner asked for a build; pushed to `build/0.1.0-alpha.1`.
