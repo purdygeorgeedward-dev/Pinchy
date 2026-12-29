@@ -1,5 +1,5 @@
 <p align="left">
-  <img src="https://github.com/user-attachments/assets/6de32563-bebf-464b-87ad-fdf6479558de" width="160" alt="Pinchy's dancing crab mascot" />
+  <img src="https://github.com/user-attachments/assets/6de32563-bebf-464b-87ad-fdf6479558de" width="200" alt="Pinchy's dancing crab mascot" />
 </p>
 
 <h1 align="left">Pinchy File Manager</h1>
