@@ -106,3 +106,4 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Dec 29, 2026: release doc with drawings for 0.1.0-alpha.2 ([doc](https://claude.ai/artifact/XMVqbjUSC7FFnVjNcrfLni)); handoff notes brought up to date. No code change.
 - Dec 29, 2026: supertight list rows (owner: "Needs even tighter line spacing please. Supertight."), about 30dp each. Version 0.1.0-alpha.3 (code 43), with a one-time reset of a saved night mode so the gradient shows. The gradient the owner asked for is not in 0.1.0-alpha.2. Not built, not compiled.
 - Dec 29, 2026: owner said "Build". First alpha.3 run failed to compile (`PinchyViewInflater.createAutoCompleteTextView` needs a nullable `AttributeSet?`); fixed and pushed to `build/0.1.0-alpha.3` again.
+- Dec 29, 2026: second alpha.3 run failed to link resources (`android:textColorListItem` is not public); commented out and pushed to `build/0.1.0-alpha.3` again.

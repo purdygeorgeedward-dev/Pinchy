@@ -8,7 +8,9 @@
         <item name="android:windowBackground">@drawable/pinchy_background_image</item>
         <item name="android:textColorPrimary">@color/pinchy_text</item>
         <item name="android:textColorSecondary">@color/pinchy_text_secondary</item>
+        <!-- Not a public attribute, the build rejects it. textColorPrimary covers list items.
         <item name="android:textColorListItem">@color/pinchy_text</item>
+        -->
         <item name="colorAppBarSurface">@color/pinchy_app_bar</item>
     </style>
 </resources>
