@@ -74,6 +74,7 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - One box: menu, search, sort, select and keyboard shortcuts still work (the menu was rewired).
 - Tight list: tapping a row and its menu button is still easy enough.
 - Each folder style in list and grid, light and dark.
+- Gradient background and rounded font: file list, Settings, dialogs, selection bar, side drawer, both boxes. Light theme and black theme should look as before apart from the font.
 
 ## Notes for later batches
 
@@ -87,7 +88,7 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - The manifest also asks for `QUERY_ALL_PACKAGES` and `REQUEST_INSTALL_PACKAGES`. Check Play's current rules for both.
 - `applicationId` is the placeholder `app.pinchy.files`. It cannot change after the first Play upload. The code namespace is still `me.zhanghai.android.files`.
 - About screen links, privacy policy, translations, shortcut icons and the TV banner still come from Material Files.
-- App icon: the owner's crab, `art/pinchy-mascot.png` (original, untouched). `art/generate-pinchy-icons.py` makes every size. White backdrop (`launcher_icon_background`).
+- App icon: the dancing crab, `art/pinchy-crab-dancing.svg` (the owner's first crab, `art/pinchy-mascot.png`, is kept). `art/generate-pinchy-icons.py` makes every size. White backdrop (`launcher_icon_background`).
 - Each GitHub debug build is signed with that runner's own key, so a newer build may need the old one uninstalled. A stable signing key is not set up.
 
 ## Push log
@@ -102,3 +103,4 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Dec 29, 2026: launcher icon is now the dancing crab (owner: "That is one fine crab icon. Use that."). Art in `art/pinchy-crab-dancing.svg`; the first mascot stays in `art/`. Not built; goes in the next build. 0.1.0-alpha.2 still has the first mascot icon.
 - Dec 29, 2026: build 0.1.0-alpha.2 passed ([run](https://github.com/purdygeorgeedward-dev/Pinchy/actions/runs/52532551367), commit `a9455bb`). Pushed `release-0.1.0-alpha.2` at that commit. Release to post: tag `v0.1.0-alpha.2`. APK artifact expires Jan 8, 2027. Not tried on a phone.
 - Dec 29, 2026: gradient background and white rounded text (owner: "what I want is that background in the file manager. Then put white Arial rounded text on it"). Gradient from `art/generate-pinchy-background.py`; font is Nunito Bold (OFL, `assets/Nunito-OFL.txt`) because Arial Rounded is Monotype's and can't ship in the app; laid over the theme in `CustomThemeHelper.applyPinchyTheme`; night mode now on by default (light theme keeps the plain background). Not built, not compiled.
+- Dec 29, 2026: release doc with drawings for 0.1.0-alpha.2 ([doc](https://claude.ai/artifact/XMVqbjUSC7FFnVjNcrfLni)); handoff notes brought up to date. No code change.
