@@ -5,12 +5,15 @@
 
 package me.zhanghai.android.files.viewer.text
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.SubMenu
 import android.view.View
 import android.view.ViewGroup
@@ -25,6 +28,8 @@ import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.databinding.TextEditorFragmentBinding
+import me.zhanghai.android.files.settings.Settings
+import me.zhanghai.android.files.ui.PinchZoomDetector
 import me.zhanghai.android.files.ui.ThemedFastScroller
 import me.zhanghai.android.files.util.ActionState
 import me.zhanghai.android.files.util.DataState
@@ -126,6 +131,44 @@ class TextEditorFragment : Fragment(), ConfirmReloadDialogFragment.Listener,
         }
 
         // TODO: Request storage permission if not granted.
+
+        setUpPinchZoom()
+    }
+
+    // Pinchy: pinch zoom for the text.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setUpPinchZoom() {
+        val textEdit = binding.textEdit
+        val normalTextSize = textEdit.textSize
+        var zoom = 1f
+        fun applyZoom(newZoom: Float) {
+            zoom = newZoom
+            textEdit.setTextSize(TypedValue.COMPLEX_UNIT_PX, normalTextSize * newZoom)
+        }
+        Settings.TEXT_EDITOR_ZOOM.observe(viewLifecycleOwner) { applyZoom(it) }
+        val detector = PinchZoomDetector(requireContext(), { zoom }, ::applyZoom) {
+            applyZoom(it)
+            Settings.TEXT_EDITOR_ZOOM.putValue(it)
+        }
+        var isPinching = false
+        textEdit.setOnTouchListener { view, event ->
+            detector.onTouchEvent(event)
+            if (!isPinching && event.pointerCount > 1) {
+                isPinching = true
+                // Keep the page from scrolling, and the text from being selected.
+                view.parent.requestDisallowInterceptTouchEvent(true)
+                val cancelEvent = MotionEvent.obtain(event)
+                cancelEvent.action = MotionEvent.ACTION_CANCEL
+                view.onTouchEvent(cancelEvent)
+                cancelEvent.recycle()
+            }
+            val isHandled = isPinching
+            if (event.actionMasked == MotionEvent.ACTION_UP
+                || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                isPinching = false
+            }
+            isHandled
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

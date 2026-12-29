@@ -34,14 +34,14 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - APK files can be viewed or handed to the system installer. No uninstall and no installed-app list.
 - A theme color picker and night mode (`theme/`).
 - Show or hide dot files. No encrypted hiding, no biometrics, no shredder.
-- No pinch zoom in the file list or text editor.
+- Pinch zoom in the file list, grid and text editor (added by batch 1, `ui/PinchZoom.kt`).
 
 ## Plan
 
 | Batch | List items | What | State |
 |---|---|---|---|
 | 0 | setup | Manual builds, Pinchy name, upstream Firebase reporting off | pushed |
-| 1 | 1 | Pinch zoom: file list and grid, then text editor | next |
+| 1 | 1 | Pinch zoom: file list and grid, then text editor | pushed, not compiled or tried |
 | 2 | 2 | Two panes inside the app, side by side or stacked | |
 | 3 | 3, 6 | Thumbnails on/off, gallery view, thumbnail options | |
 | 4 | 4 | Custom colors, folder icons, fonts | |
@@ -49,6 +49,14 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 | 6 | 7 | Shredder | |
 | 7 | 9 | Installed apps, uninstall, install | |
 | 8 | 8 | Try FTP server and client on the phone, fix what is missing | |
+
+## To test batch 1 on the phone
+
+- Pinch in list view and grid view: rows, icons, thumbnails and names change size; the grid changes columns.
+- Pinch close to normal size snaps back to normal.
+- Close and reopen: the size is remembered.
+- Pinch must not open a file, select it, or trigger pull to refresh.
+- Text editor: pinch changes the text size; one finger still scrolls and selects.
 
 ## Notes for later batches
 
@@ -67,3 +75,4 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 ## Push log
 
 - Dec 29, 2026: batch 0 (setup). Not built, not compiled.
+- Dec 29, 2026: batch 1 (pinch zoom, list and grid; then text editor). Not built, not compiled.
