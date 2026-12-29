@@ -367,6 +367,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
         }
         Settings.FILE_LIST_ZOOM.observe(viewLifecycleOwner) { onZoomChanged(it) }
+        Settings.FOLDER_STYLE.observe(viewLifecycleOwner) { adapter.folderStyle = it }
         viewModel.sortOptionsLiveData.observe(viewLifecycleOwner) { onSortOptionsChanged(it) }
         viewModel.viewSortPathSpecificLiveData.observe(viewLifecycleOwner) {
             onViewSortPathSpecificChanged(it)

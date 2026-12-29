@@ -14,6 +14,7 @@ import me.zhanghai.android.files.app.application
 import me.zhanghai.android.files.compat.EnvironmentCompat2
 import me.zhanghai.android.files.filelist.FileSortOptions
 import me.zhanghai.android.files.filelist.FileViewType
+import me.zhanghai.android.files.filelist.FolderStyle
 import me.zhanghai.android.files.filelist.OpenApkDefaultAction
 import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.StandardDirectorySettings
@@ -180,6 +181,13 @@ object Settings {
         BooleanSettingLiveData(
             R.string.pref_key_read_remote_files_for_thumbnail,
             R.bool.pref_default_value_read_remote_files_for_thumbnail
+        )
+
+    // Pinchy: folder style
+    val FOLDER_STYLE: SettingLiveData<FolderStyle> =
+        EnumSettingLiveData(
+            R.string.pref_key_folder_style, R.string.pref_default_value_folder_style,
+            FolderStyle::class.java
         )
 
     // Pinchy: pinch zoom

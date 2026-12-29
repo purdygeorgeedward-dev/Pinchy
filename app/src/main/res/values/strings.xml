@@ -762,6 +762,17 @@
         <item>Ellipsize the end</item>
         <item>Marquee</item>
     </string-array>
+    <!-- Pinchy -->
+    <string name="settings_folder_style_title">Folder style</string>
+    <string-array name="settings_folder_style_entries">
+        <item>Classic</item>
+        <item>Theme color</item>
+        <item>Manila</item>
+        <item>Pinchy</item>
+        <item>Blue</item>
+        <item>Red</item>
+        <item>Outline</item>
+    </string-array>
     <string name="settings_behavior_title">Behavior</string>
     <string name="settings_default_directory_title">Default folder</string>
     <string name="settings_storages_title" translatable="false">@string/storage_list_title</string>

@@ -91,6 +91,16 @@ class FileListAdapter(
             notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
         }
 
+    // Pinchy: folder style
+    var folderStyle = FolderStyle.CLASSIC
+        set(value) {
+            if (field == value) {
+                return
+            }
+            field = value
+            notifyItemRangeChanged(0, itemCount, PAYLOAD_RELOAD)
+        }
+
     // Pinchy: size of icons, rows and text, where 1 is normal.
     var zoom = 1f
         set(value) {
@@ -273,12 +283,17 @@ class FileListAdapter(
             }
         }
         holder.iconLayout.setOnClickListener { selectFile(file) }
-        val iconRes = file.mimeType.iconRes
+        // Pinchy: folders are drawn in the chosen style.
+        // val iconRes = file.mimeType.iconRes
+        val iconRes = if (isDirectory) folderStyle.iconRes else file.mimeType.iconRes
         holder.iconImage.apply {
             isVisible = true
             setImageResource(iconRes)
         }
-        holder.directoryThumbnailImage?.isVisible = isDirectory
+        holder.directoryThumbnailImage?.apply {
+            isVisible = isDirectory
+            setImageResource(folderStyle.thumbnailRes)
+        }
         holder.thumbnailOutlineView?.isVisible = !isDirectory
         val supportsThumbnail = file.supportsThumbnail
         val shouldLoadThumbnailIcon = supportsThumbnail && holder.thumbnailIconImage != null &&

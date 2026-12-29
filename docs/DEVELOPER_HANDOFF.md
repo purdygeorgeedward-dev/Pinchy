@@ -63,6 +63,7 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 "Pinchy needs the option to use two boxes(windows) so they are stacked or side by side. Default should be stacked in portrait and side by side in landscape (adaptive). Lists need much much tighter vertical space between folders and files. Need theme options for folder styles."
 
 - Tight list: list rows are as tall as their content, about 40dp at normal zoom (was 72dp). `res/layout/file_item_list.xml`. Grid unchanged.
+- Folder styles: Settings, Interface, Folder style: Classic, Theme color, Manila, Pinchy, Blue, Red, Outline (`filelist/FolderStyle.kt`, `res/drawable/folder_*`). Folders in the list and grid; the side drawer keeps the old icons.
 
 ## Notes for later batches
 

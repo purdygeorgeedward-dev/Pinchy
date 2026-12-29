@@ -15,6 +15,19 @@
     <bool name="pref_default_value_file_list_persistent_drawer_open">true</bool>
     <string name="pref_key_file_list_show_hidden_files">key_file_list_show_hidden_files</string>
     <bool name="pref_default_value_file_list_show_hidden_files">false</bool>
+    <!-- Pinchy: folder style -->
+    <string name="pref_key_folder_style">key_folder_style</string>
+    <string name="pref_default_value_folder_style">0</string>
+    <string-array name="pref_entry_values_folder_style">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+    </string-array>
+
     <!-- Pinchy: pinch zoom -->
     <string name="pref_key_file_list_zoom">key_file_list_zoom</string>
     <item name="pref_default_value_file_list_zoom" type="dimen" format="float">1.0</item>

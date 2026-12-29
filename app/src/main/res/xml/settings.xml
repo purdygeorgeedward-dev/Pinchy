@@ -41,6 +41,15 @@
             android:title="@string/settings_black_night_mode"
             android:defaultValue="@bool/pref_default_value_black_night_mode" />
 
+        <!-- Pinchy -->
+        <rikka.preference.SimpleMenuPreference
+            android:key="@string/pref_key_folder_style"
+            android:title="@string/settings_folder_style_title"
+            android:defaultValue="@string/pref_default_value_folder_style"
+            android:entries="@array/settings_folder_style_entries"
+            android:entryValues="@array/pref_entry_values_folder_style"
+            app:useSimpleSummaryProvider="true" />
+
         <SwitchPreferenceCompat
             android:key="@string/pref_key_file_list_animation"
             android:title="@string/settings_file_list_animation_title"

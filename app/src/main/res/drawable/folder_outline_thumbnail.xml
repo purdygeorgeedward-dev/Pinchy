@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- Pinchy: folder style. -->
+<vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+
+    <path
+        android:strokeColor="?colorPrimary"
+        android:strokeWidth="1.2"
+        android:strokeLineJoin="round"
+        android:pathData="M7.8,2.75H2C1.3,2.75 0.75,3.3 0.75,4v12c0,0.7 0.55,1.25 1.25,1.25h16c0.7,0 1.25,-0.55 1.25,-1.25V6c0,-0.7 -0.55,-1.25 -1.25,-1.25h-8.2z" />
+</vector>
