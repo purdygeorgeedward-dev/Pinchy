@@ -2,9 +2,11 @@
 
 # Pinchy File Manager
 
-Based on Material.
+Based on Material Files.
 
-Pinch zoom and themes and multi-window added.
+Pinch zoom and themes and multi-window and cool gradient backdrop added with rounded white font.
 
 You're welcome.
+
+🖤
 
