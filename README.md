@@ -1,11 +1,11 @@
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/6de32563-bebf-464b-87ad-fdf6479558de" width="320" alt="Pinchy's dancing crab mascot" />
+<p align="left">
+  <img src="https://github.com/user-attachments/assets/6de32563-bebf-464b-87ad-fdf6479558de" width="160" alt="Pinchy's dancing crab mascot" />
 </p>
 
-<h1 align="center">Pinchy File Manager</h1>
-<p align="center"><em>Get a grip on your files.</em></p>
+<h1 align="left">Pinchy File Manager</h1>
+<p align="left"><em>Get a grip on your files.</em></p>
 
-<p align="center">
+<p align="left">
   <strong><a href="https://github.com/purdygeorgeedward-dev/Pinchy/releases/tag/v0.1.0-alpha.3">Download Pinchy · Alpha 3</a></strong> |
   <a href="https://github.com/purdygeorgeedward-dev/Pinchy/releases">All releases</a> |
   <a href="LICENSE">GPL-3.0</a>
