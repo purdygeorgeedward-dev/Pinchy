@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pinchy: make the launcher icons from pinchy-mascot.png. Needs Pillow.
+"""Pinchy: make the launcher icons from pinchy-crab-dancing.png. Needs Pillow.
 
 Run from anywhere: python3 art/generate-pinchy-icons.py
 """
@@ -16,7 +16,10 @@ SUPER = 4  # Draw large, then scale down once.
 
 
 def load():
-    image = Image.open(ART / 'pinchy-mascot.png').convert('RGBA')
+    # The first icon, the crab holding a folder. Kept to switch back.
+    # image = Image.open(ART / 'pinchy-mascot.png').convert('RGBA')
+    # Dec 29, 2026: the owner picked the dancing crab (drawn in pinchy-crab-dancing.svg).
+    image = Image.open(ART / 'pinchy-crab-dancing.png').convert('RGBA')
     # The art is very slightly see-through almost everywhere; make it solid.
     alpha = image.getchannel('A').point(lambda a: 255 if a >= 250 else 0 if a <= 4 else a)
     image.putalpha(alpha)
