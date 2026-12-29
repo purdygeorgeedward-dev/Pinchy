@@ -44,7 +44,8 @@ val appInitializers = listOf(
 
 private fun initializeFirebase() {
 //#ifdef NONFREE
-    me.zhanghai.android.files.nonfree.FirebaseInitializer.initialize()
+    // Pinchy: crash and usage reporting to the upstream author is off.
+    // me.zhanghai.android.files.nonfree.FirebaseInitializer.initialize()
 //#endif
 }
 

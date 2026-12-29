@@ -1,3 +1,11 @@
+# Pinchy
+
+Pinchy is a modified version of [Material Files](https://github.com/zhanghai/MaterialFiles) by Hai Zhang, licensed under the [GPL-3.0](LICENSE). Changes started December 29, 2026. Plan and notes: [docs/DEVELOPER_HANDOFF.md](docs/DEVELOPER_HANDOFF.md).
+
+The text below is the original Material Files README.
+
+---
+
 # Material Files
 
 [本文中文版](README_zh-CN.md)

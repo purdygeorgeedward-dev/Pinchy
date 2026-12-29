@@ -1,6 +1,12 @@
 name: Android CI
 
-on: [push]
+# Pinchy: no automatic builds. A build starts only when one is asked for,
+# by pushing a build/** branch or running this workflow by hand.
+# on: [push]
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/**']
 
 jobs:
   build:

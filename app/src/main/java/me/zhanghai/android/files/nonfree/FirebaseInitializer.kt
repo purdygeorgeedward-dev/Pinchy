@@ -3,6 +3,8 @@
  * All Rights Reserved.
  */
 
+// Pinchy: the whole file is commented out together with the Firebase libraries in app/build.gradle.
+/*
 package me.zhanghai.android.files.nonfree
 
 import android.annotation.SuppressLint
@@ -75,3 +77,4 @@ object FirebaseInitializer {
         return String(chars)
     }
 }
+*/

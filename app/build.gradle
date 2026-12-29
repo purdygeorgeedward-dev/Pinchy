@@ -9,18 +9,19 @@ apply plugin: 'kotlin-parcelize'
 apply from: '../signing.gradle'
 
 //#ifdef NONFREE
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'com.google.gms:google-services:4.5.0'
-        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
-    }
-}
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
+// Pinchy: off, this reports to the Material Files author's Firebase project.
+// buildscript {
+//     repositories {
+//         google()
+//         mavenCentral()
+//     }
+//     dependencies {
+//         classpath 'com.google.gms:google-services:4.5.0'
+//         classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
+//     }
+// }
+// apply plugin: 'com.google.gms.google-services'
+// apply plugin: 'com.google.firebase.crashlytics'
 //#endif
 
 android {
@@ -30,7 +31,9 @@ android {
     compileSdkMinor = 2
     ndkVersion '30.0.16248370'
     defaultConfig {
-        applicationId 'me.zhanghai.android.files'
+        // applicationId 'me.zhanghai.android.files'
+        // Pinchy: placeholder, so it installs next to Material Files. Can change until on Play.
+        applicationId 'app.pinchy.files'
         minSdk 23
         // Not supporting the ACCESS_LOCAL_NETWORK runtime permission yet.
         //noinspection OldTargetApi
@@ -78,9 +81,10 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
 //#ifdef NONFREE
-            firebaseCrashlytics {
-                nativeSymbolUploadEnabled true
-            }
+// Pinchy: off, this reports to the Material Files author's Firebase project.
+//             firebaseCrashlytics {
+//                 nativeSymbolUploadEnabled true
+//             }
 //#endif
         }
     }
@@ -220,8 +224,9 @@ dependencies {
     implementation 'org.slf4j:slf4j-android:1.7.36'
 
 //#ifdef NONFREE
-    implementation platform('com.google.firebase:firebase-bom:34.19.0')
-    implementation 'com.google.firebase:firebase-analytics'
-    implementation 'com.google.firebase:firebase-crashlytics-ndk'
+// Pinchy: off, this reports to the Material Files author's Firebase project.
+//     implementation platform('com.google.firebase:firebase-bom:34.19.0')
+//     implementation 'com.google.firebase:firebase-analytics'
+//     implementation 'com.google.firebase:firebase-crashlytics-ndk'
 //#endif
 }

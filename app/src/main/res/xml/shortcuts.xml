@@ -5,6 +5,7 @@
   ~ All Rights Reserved.
   -->
 
+<!-- Pinchy: targetPackage was me.zhanghai.android.files. It must match applicationId. -->
 <shortcuts
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -17,7 +18,7 @@
 
         <intent
             android:action="me.zhanghai.android.files.intent.action.VIEW_DOWNLOADS"
-            android:targetPackage="me.zhanghai.android.files" />
+            android:targetPackage="app.pinchy.files" />
     </shortcut>
 
     <shortcut
@@ -27,6 +28,6 @@
 
         <intent
             android:action="me.zhanghai.android.files.intent.action.MANAGE_FTP_SERVER"
-            android:targetPackage="me.zhanghai.android.files" />
+            android:targetPackage="app.pinchy.files" />
     </shortcut>
 </shortcuts>

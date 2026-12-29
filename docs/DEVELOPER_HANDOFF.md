@@ -1,0 +1,69 @@
+# Pinchy developer handoff
+
+Pinchy is an Android file manager forked from [Material Files](https://github.com/zhanghai/MaterialFiles) by Hai Zhang, GPL-3.0. Keep the author's copyright headers, the LICENSE file and the credit in the app.
+
+Upstream base: commit `93c3339` on `master` (version 1.7.5).
+
+## How to work here
+
+- Work in small batches, one commit per feature, so each can be tested alone on the phone.
+- Push only. No build unless the owner asks. The workflow no longer runs on an ordinary push; it runs on a `build/**` branch or by hand (`.github/workflows/android.yml`).
+- Comment out code instead of deleting it.
+- Add a dated line to the push log below for every push.
+- Read the code before saying what the app does.
+- The owner works only from an Android phone.
+
+## The feature list (owner's words, Dec 29, 2026)
+
+1. Pinch zoom for files and folders and the text.
+2. Spawn a second window, either side by side or stacked.
+3. Turn thumbnail views on and off (gallery view)
+4. Custom colors and custom folder icons and custom fonts.
+5. Hide and unhide folders or files with encryption and biometrics.
+6. Thumbnail control.
+7. Shredder wipes.
+8. Ftp server and client built in.
+9. Install/uninstall apps built in.
+10. No monkeys.
+
+## Already in the fork (read in the code, not tried on a phone)
+
+- List and grid views (`filelist/FileViewType.kt`), with thumbnails.
+- "New window" opens a second copy as its own task. It does not place the two side by side.
+- FTP server (`ftpserver/`) and FTP, FTPS, FTPES client (`provider/ftp/`), plus SFTP, SMB and WebDAV.
+- APK files can be viewed or handed to the system installer. No uninstall and no installed-app list.
+- A theme color picker and night mode (`theme/`).
+- Show or hide dot files. No encrypted hiding, no biometrics, no shredder.
+- No pinch zoom in the file list or text editor.
+
+## Plan
+
+| Batch | List items | What | State |
+|---|---|---|---|
+| 0 | setup | Manual builds, Pinchy name, upstream Firebase reporting off | pushed |
+| 1 | 1 | Pinch zoom: file list and grid, then text editor | next |
+| 2 | 2 | Two panes inside the app, side by side or stacked | |
+| 3 | 3, 6 | Thumbnails on/off, gallery view, thumbnail options | |
+| 4 | 4 | Custom colors, folder icons, fonts | |
+| 5 | 5 | Encrypted hidden folder, unlocked by biometrics | |
+| 6 | 7 | Shredder | |
+| 7 | 9 | Installed apps, uninstall, install | |
+| 8 | 8 | Try FTP server and client on the phone, fix what is missing | |
+
+## Notes for later batches
+
+- Batch 2: Android 12L and later can open a second window beside the first with `FLAG_ACTIVITY_LAUNCH_ADJACENT` plus `FLAG_ACTIVITY_NEW_TASK` ([Android multi-window](https://developer.android.com/develop/ui/views/layout/support-multi-window-mode)), but the phone decides the arrangement. An in-app split lets the user choose side by side or stacked.
+- Batch 6: overwriting cannot guarantee erasure on flash storage ([Wei et al.](https://www.cs.fsu.edu/~awang/papers/acsac2012.pdf)). Destroying the key of an encrypted file is the stronger route, so batch 5 comes first. Do not promise "unrecoverable" for plain files.
+- "Thumbnail control" (item 6) is not defined yet. Ask before building batch 3.
+
+## Before Google Play
+
+- All files access (`MANAGE_EXTERNAL_STORAGE`) is allowed for file managers, but needs the Permissions Declaration Form and approval ([Play policy](https://support.google.com/googleplay/android-developer/answer/10467955?hl=en)).
+- The manifest also asks for `QUERY_ALL_PACKAGES` and `REQUEST_INSTALL_PACKAGES`. Check Play's current rules for both.
+- `applicationId` is the placeholder `app.pinchy.files`. It cannot change after the first Play upload. The code namespace is still `me.zhanghai.android.files`.
+- Icon, About screen links, privacy policy and translations still come from Material Files.
+- Each GitHub debug build is signed with that runner's own key, so a newer build may need the old one uninstalled. A stable signing key is not set up.
+
+## Push log
+
+- Dec 29, 2026: batch 0 (setup). Not built, not compiled.
