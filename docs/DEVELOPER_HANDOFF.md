@@ -41,7 +41,7 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 | Batch | List items | What | State |
 |---|---|---|---|
 | 0 | setup | Manual builds, Pinchy name, upstream Firebase reporting off | pushed |
-| 1 | 1 | Pinch zoom: file list and grid, then text editor | pushed, not compiled or tried |
+| 1 | 1 | Pinch zoom: file list and grid, then text editor | built in 0.1.0-alpha.1, not tried on a phone |
 | 2 | 2 | Two panes inside the app, side by side or stacked | |
 | 3 | 3, 6 | Thumbnails on/off, gallery view, thumbnail options | |
 | 4 | 4 | Custom colors, folder icons, fonts | |
@@ -79,3 +79,4 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Dec 29, 2026: batch 1 (pinch zoom, list and grid; then text editor). Not built, not compiled.
 - Dec 29, 2026: version 0.1.0-alpha.1 (code 41). Owner asked for a build; pushed to `build/0.1.0-alpha.1`.
 - Dec 29, 2026: crab app icon. Sent after that build started, so it is in the next build, not 0.1.0-alpha.1.
+- Dec 29, 2026: build 0.1.0-alpha.1 passed ([run](https://github.com/purdygeorgeedward-dev/Pinchy/actions/runs/52474943067), commit `7ec609a`). Pushed `release-0.1.0-alpha.1` at that commit. Release to post: tag `v0.1.0-alpha.1`. APK artifact expires Jan 8, 2027. Not tried on a phone.
