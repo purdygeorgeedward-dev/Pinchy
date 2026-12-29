@@ -297,6 +297,12 @@
     <string name="file_list_action_sort_directories_first">Folders first</string>
     <string name="file_list_action_view_sort_path_specific">Only for this folder</string>
     <string name="file_list_action_new_task">New window</string>
+    <!-- Pinchy -->
+    <string name="file_list_action_two_panes">Two boxes</string>
+    <string name="file_list_action_pane_layout">Box layout</string>
+    <string name="file_list_action_pane_layout_automatic">Automatic</string>
+    <string name="file_list_action_pane_layout_stacked">Stacked</string>
+    <string name="file_list_action_pane_layout_side_by_side">Side by side</string>
     <string name="file_list_action_navigate_up">Go up</string>
     <string name="file_list_action_navigate_to">Go to</string>
     <string name="file_list_navigate_to_title" translatable="false">@string/file_list_action_navigate_to</string>

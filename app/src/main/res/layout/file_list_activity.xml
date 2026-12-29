@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  ~ Pinchy: one or two boxes. The second one and the divider are hidden while there is only one.
+  ~ FileListActivity sets the orientation and sizes.
+  -->
+
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/paneLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:orientation="vertical">
+
+    <me.zhanghai.android.files.ui.PaneFrameLayout
+        android:id="@+id/firstPane"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <View
+        android:id="@+id/paneDivider"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/file_icon_grey"
+        android:visibility="gone" />
+
+    <me.zhanghai.android.files.ui.PaneFrameLayout
+        android:id="@+id/secondPane"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+</LinearLayout>

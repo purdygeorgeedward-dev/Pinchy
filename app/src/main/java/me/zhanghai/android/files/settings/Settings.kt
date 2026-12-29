@@ -15,6 +15,7 @@ import me.zhanghai.android.files.compat.EnvironmentCompat2
 import me.zhanghai.android.files.filelist.FileSortOptions
 import me.zhanghai.android.files.filelist.FileViewType
 import me.zhanghai.android.files.filelist.FolderStyle
+import me.zhanghai.android.files.filelist.PaneLayout
 import me.zhanghai.android.files.filelist.OpenApkDefaultAction
 import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.StandardDirectorySettings
@@ -181,6 +182,18 @@ object Settings {
         BooleanSettingLiveData(
             R.string.pref_key_read_remote_files_for_thumbnail,
             R.bool.pref_default_value_read_remote_files_for_thumbnail
+        )
+
+    // Pinchy: two boxes
+    val FILE_LIST_TWO_PANES: SettingLiveData<Boolean> =
+        BooleanSettingLiveData(
+            R.string.pref_key_file_list_two_panes, R.bool.pref_default_value_file_list_two_panes
+        )
+
+    val FILE_LIST_PANE_LAYOUT: SettingLiveData<PaneLayout> =
+        EnumSettingLiveData(
+            R.string.pref_key_file_list_pane_layout,
+            R.string.pref_default_value_file_list_pane_layout, PaneLayout::class.java
         )
 
     // Pinchy: folder style

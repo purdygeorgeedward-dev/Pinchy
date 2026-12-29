@@ -21,7 +21,6 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -40,6 +39,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
@@ -120,6 +120,7 @@ import me.zhanghai.android.files.util.extraPath
 import me.zhanghai.android.files.util.extraPathList
 import me.zhanghai.android.files.util.fadeToVisibilityUnsafe
 import me.zhanghai.android.files.util.getDimensionDp
+import me.zhanghai.android.files.util.getDimensionPixelSizeByAttr
 import me.zhanghai.android.files.util.getQuantityString
 import me.zhanghai.android.files.util.hasSw600Dp
 import me.zhanghai.android.files.util.isOrientationLandscape
@@ -175,6 +176,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private lateinit var menuBinding: MenuBinding
 
+    private var isMenuSetUp = false
+
     private lateinit var overlayActionMode: ToolbarActionMode
 
     private lateinit var bottomActionMode: ToolbarActionMode
@@ -197,7 +200,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setHasOptionsMenu(true)
+        // Pinchy: each box has its own toolbar menu instead of the activity's action bar, because
+        // there can be two of them. See setUpMenu().
+        // setHasOptionsMenu(true)
     }
 
     override fun onCreateView(
@@ -221,8 +226,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
         navigationFragment.listener = this
         val activity = requireActivity() as AppCompatActivity
-        activity.setTitle(R.string.file_list_title)
-        activity.setSupportActionBar(binding.toolbar)
+        // activity.setTitle(R.string.file_list_title)
+        // activity.setSupportActionBar(binding.toolbar)
+        binding.toolbar.setTitle(R.string.file_list_title)
+        binding.toolbar.setNavigationOnClickListener { openNavigation() }
+        isMenuSetUp = false
         overlayActionMode = OverlayToolbarActionMode(binding.overlayToolbar, binding.toolbar)
         bottomActionMode = PersistentBarLayoutToolbarActionMode(
             binding.persistentBarLayout, binding.bottomBarLayout, binding.bottomToolbar
@@ -274,7 +282,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         addOnBackPressedCallback(
             object : OnBackPressedCallback(false) {
                 override fun handleOnBackPressed() {
-                    viewModel.navigateUp()
+                    // viewModel.navigateUp()
+                    // Pinchy: the box touched last gets the first go at it.
+                    val activePane = (requireActivity() as FileListActivity).activePaneFragment
+                    if (!activePane.handlePaneBack()) {
+                        handlePaneBack()
+                    }
                 }
             }
                 .also { callback ->
@@ -288,6 +301,19 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         binding.drawerLayout?.let {
             addOnBackPressedCallback(DrawerLayoutOnBackPressedCallback(it))
         }
+        // Pinchy: the action bar used to close the search on back.
+        addOnBackPressedCallback(
+            object : OnBackPressedCallback(false) {
+                override fun handleOnBackPressed() {
+                    collapseSearchView()
+                }
+            }
+                .also { callback ->
+                    viewModel.searchViewExpandedLiveData.observe(viewLifecycleOwner) {
+                        callback.isEnabled = it
+                    }
+                }
+        )
 
         if (!viewModel.hasTrail) {
             var path = argsPath
@@ -368,6 +394,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
         Settings.FILE_LIST_ZOOM.observe(viewLifecycleOwner) { onZoomChanged(it) }
         Settings.FOLDER_STYLE.observe(viewLifecycleOwner) { adapter.folderStyle = it }
+        Settings.FILE_LIST_TWO_PANES.observe(viewLifecycleOwner) { onPanesChanged() }
+        Settings.FILE_LIST_PANE_LAYOUT.observe(viewLifecycleOwner) { onPanesChanged() }
         viewModel.sortOptionsLiveData.observe(viewLifecycleOwner) { onSortOptionsChanged(it) }
         viewModel.viewSortPathSpecificLiveData.observe(viewLifecycleOwner) {
             onViewSortPathSpecificChanged(it)
@@ -385,6 +413,13 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     override fun onResume() {
         super.onResume()
 
+        // Pinchy: here rather than earlier, because the menu shows values that are loaded by now.
+        setUpMenu()
+
+        // Pinchy: only the first box asks for permissions.
+        if (id == R.id.secondPane) {
+            return
+        }
         if (!viewModel.isNotificationPermissionRequested) {
             ensureStorageAccess()
         }
@@ -393,12 +428,21 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        menuBinding = MenuBinding.inflate(menu, inflater)
+    // Pinchy: was onCreateOptionsMenu() and onPrepareOptionsMenu().
+    private fun setUpMenu() {
+        if (isMenuSetUp) {
+            return
+        }
+        isMenuSetUp = true
+        binding.toolbar.inflateMenu(R.menu.file_list)
+        menuBinding = MenuBinding.from(binding.toolbar.menu)
         menuBinding.viewSortItem.subMenu!!.setGroupDividerEnabledCompat(true)
         setUpSearchView()
+        binding.toolbar.setOnMenuItemClickListener { onMenuItemClick(it) }
+        updateViewSortMenuItems()
+        updateSelectAllMenuItem()
+        updateShowHiddenFilesMenuItem()
+        updatePaneMenuItems()
     }
 
     private fun setUpSearchView() {
@@ -447,23 +491,32 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
     }
 
-    override fun onPrepareOptionsMenu(menu: Menu) {
-        super.onPrepareOptionsMenu(menu)
-
-        updateViewSortMenuItems()
-        updateSelectAllMenuItem()
-        updateShowHiddenFilesMenuItem()
+    private fun openNavigation() {
+        binding.drawerLayout?.openDrawer(GravityCompat.START)
+        if (binding.persistentDrawerLayout != null) {
+            Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.putValue(
+                !Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.valueCompat
+            )
+        }
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+    private fun onMenuItemClick(item: MenuItem): Boolean {
         return when (item.itemId) {
-            android.R.id.home -> {
-                binding.drawerLayout?.openDrawer(GravityCompat.START)
-                if (binding.persistentDrawerLayout != null) {
-                    Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.putValue(
-                        !Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.valueCompat
-                    )
-                }
+            // Pinchy: two boxes
+            R.id.action_two_panes -> {
+                Settings.FILE_LIST_TWO_PANES.putValue(!Settings.FILE_LIST_TWO_PANES.valueCompat)
+                true
+            }
+            R.id.action_pane_layout_automatic -> {
+                Settings.FILE_LIST_PANE_LAYOUT.putValue(PaneLayout.AUTOMATIC)
+                true
+            }
+            R.id.action_pane_layout_stacked -> {
+                Settings.FILE_LIST_PANE_LAYOUT.putValue(PaneLayout.STACKED)
+                true
+            }
+            R.id.action_pane_layout_side_by_side -> {
+                Settings.FILE_LIST_PANE_LAYOUT.putValue(PaneLayout.SIDE_BY_SIDE)
                 true
             }
             R.id.action_view_list -> {
@@ -552,8 +605,75 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 createShortcut()
                 true
             }
-            else -> super.onOptionsItemSelected(item)
+            else -> false
         }
+    }
+
+    // Pinchy: two boxes
+    val currentPathOrNull: Path?
+        get() = if (view != null) viewModel.currentPathLiveData.value else null
+
+    /** Closes whatever is open here, or goes up a folder. False if there was nothing to do. */
+    fun handlePaneBack(): Boolean {
+        if (view == null) {
+            return false
+        }
+        val drawerLayout = binding.drawerLayout
+        return when {
+            drawerLayout != null && drawerLayout.isDrawerVisible(GravityCompat.START) -> {
+                drawerLayout.closeDrawer(GravityCompat.START)
+                true
+            }
+            binding.speedDialView.isOpen -> {
+                binding.speedDialView.close()
+                true
+            }
+            overlayActionMode.isActive -> {
+                overlayActionMode.finish()
+                true
+            }
+            viewModel.isSearchViewExpanded -> {
+                collapseSearchView()
+                true
+            }
+            viewModel.canNavigateUpBreadcrumb -> {
+                viewModel.navigateUp()
+                true
+            }
+            else -> false
+        }
+    }
+
+    private fun onPanesChanged() {
+        val activity = requireActivity() as FileListActivity
+        // A shorter toolbar leaves more room for files in half a screen.
+        val toolbarHeight = if (activity.isTwoPanes) {
+            (COMPACT_TOOLBAR_HEIGHT_DP * resources.displayMetrics.density).roundToInt()
+        } else {
+            activity.getDimensionPixelSizeByAttr(androidx.appcompat.R.attr.actionBarSize)
+        }
+        arrayOf(binding.toolbar, binding.overlayToolbar).forEach { toolbar ->
+            toolbar.minimumHeight = toolbarHeight
+            toolbar.updateLayoutParams { height = toolbarHeight }
+        }
+        updateSpanCount()
+        updatePaneMenuItems()
+    }
+
+    private fun updatePaneMenuItems() {
+        if (!this::menuBinding.isInitialized) {
+            return
+        }
+        val activity = requireActivity() as FileListActivity
+        menuBinding.twoPanesItem.isVisible = activity.canUseTwoPanes
+        menuBinding.twoPanesItem.isChecked = activity.isTwoPanes
+        menuBinding.paneLayoutItem.isVisible = activity.isTwoPanes
+        val checkedItem = when (Settings.FILE_LIST_PANE_LAYOUT.valueCompat) {
+            PaneLayout.AUTOMATIC -> menuBinding.paneLayoutAutomaticItem
+            PaneLayout.STACKED -> menuBinding.paneLayoutStackedItem
+            PaneLayout.SIDE_BY_SIDE -> menuBinding.paneLayoutSideBySideItem
+        }
+        checkedItem.isChecked = true
     }
 
     fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
@@ -568,6 +688,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
         if (overlayActionMode.isActive) {
             val menu = overlayActionMode.menu
+            menu.setQwertyMode(
+                KeyCharacterMap.load(event.deviceId).keyboardType != KeyCharacterMap.NUMERIC
+            )
+            if (menu.performShortcut(keyCode, event, 0)) {
+                return true
+            }
+        }
+        // Pinchy: the toolbar menu's shortcuts, which the action bar used to handle.
+        if (this::menuBinding.isInitialized) {
+            val menu = menuBinding.menu
             menu.setQwertyMode(
                 KeyCharacterMap.load(event.deviceId).keyboardType != KeyCharacterMap.NUMERIC
             )
@@ -678,7 +808,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun updateSpanCount() {
-        layoutManager.spanCount = when (viewModel.viewType) {
+        // Pinchy: not loaded yet when the box settings are first delivered.
+        val viewType = viewModel.viewTypeLiveData.value ?: return
+        // layoutManager.spanCount = when (viewModel.viewType) {
+        layoutManager.spanCount = when (viewType) {
             FileViewType.LIST -> 1
             FileViewType.GRID -> {
                 var widthDp = resources.configuration.screenWidthDp
@@ -687,9 +820,15 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     persistentDrawerLayout.isDrawerOpen(GravityCompat.START)) {
                     widthDp -= getDimensionDp(R.dimen.navigation_max_width).roundToInt()
                 }
+                // Pinchy: a box beside another one is half as wide.
+                val isSideBySide = (requireActivity() as FileListActivity).isSideBySide
+                if (isSideBySide) {
+                    widthDp /= 2
+                }
                 // Pinchy: fewer, larger cells when zoomed in.
                 // (widthDp / 180).coerceAtLeast(2)
-                ((widthDp / 180).coerceAtLeast(2) / adapter.zoom).roundToInt().coerceAtLeast(1)
+                ((widthDp / 180).coerceAtLeast(if (isSideBySide) 1 else 2) / adapter.zoom)
+                    .roundToInt().coerceAtLeast(1)
             }
         }
     }
@@ -819,7 +958,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     getQuantityString(R.plurals.file_list_title_open_directory, count)
             }
         }
-        requireActivity().title = title
+        // requireActivity().title = title
+        binding.toolbar.title = title
+        if (id != R.id.secondPane) {
+            requireActivity().title = title
+        }
         updateSelectAllMenuItem()
         updateOverlayToolbar()
         updateBottomToolbar()
@@ -1647,6 +1790,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     companion object {
+        // Pinchy: toolbar height when there are two boxes.
+        private const val COMPACT_TOOLBAR_HEIGHT_DP = 48
+
         private const val ACTION_VIEW_DOWNLOADS =
             "me.zhanghai.android.files.intent.action.VIEW_DOWNLOADS"
 
@@ -1740,11 +1886,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val sortDirectoriesFirstItem: MenuItem,
         val viewSortPathSpecificItem: MenuItem,
         val selectAllItem: MenuItem,
-        val showHiddenFilesItem: MenuItem
+        val showHiddenFilesItem: MenuItem,
+        // Pinchy: two boxes
+        val twoPanesItem: MenuItem,
+        val paneLayoutItem: MenuItem,
+        val paneLayoutAutomaticItem: MenuItem,
+        val paneLayoutStackedItem: MenuItem,
+        val paneLayoutSideBySideItem: MenuItem
     ) {
         companion object {
-            fun inflate(menu: Menu, inflater: MenuInflater): MenuBinding {
-                inflater.inflate(R.menu.file_list, menu)
+            fun from(menu: Menu): MenuBinding {
                 return MenuBinding(
                     menu, menu.findItem(R.id.action_search), menu.findItem(R.id.action_view_sort),
                     menu.findItem(R.id.action_view_list), menu.findItem(R.id.action_view_grid),
@@ -1756,7 +1907,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     menu.findItem(R.id.action_sort_directories_first),
                     menu.findItem(R.id.action_view_sort_path_specific),
                     menu.findItem(R.id.action_select_all),
-                    menu.findItem(R.id.action_show_hidden_files)
+                    menu.findItem(R.id.action_show_hidden_files),
+                    menu.findItem(R.id.action_two_panes),
+                    menu.findItem(R.id.action_pane_layout),
+                    menu.findItem(R.id.action_pane_layout_automatic),
+                    menu.findItem(R.id.action_pane_layout_stacked),
+                    menu.findItem(R.id.action_pane_layout_side_by_side)
                 )
             }
         }

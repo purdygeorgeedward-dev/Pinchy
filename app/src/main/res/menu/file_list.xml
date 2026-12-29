@@ -67,6 +67,34 @@
         </menu>
     </item>
 
+    <!-- Pinchy: two boxes -->
+    <item
+        android:id="@+id/action_two_panes"
+        android:checkable="true"
+        android:orderInCategory="100"
+        android:title="@string/file_list_action_two_panes"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_pane_layout"
+        android:orderInCategory="100"
+        android:title="@string/file_list_action_pane_layout"
+        app:showAsAction="never">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item
+                    android:id="@+id/action_pane_layout_automatic"
+                    android:title="@string/file_list_action_pane_layout_automatic" />
+                <item
+                    android:id="@+id/action_pane_layout_stacked"
+                    android:title="@string/file_list_action_pane_layout_stacked" />
+                <item
+                    android:id="@+id/action_pane_layout_side_by_side"
+                    android:title="@string/file_list_action_pane_layout_side_by_side" />
+            </group>
+        </menu>
+    </item>
+
     <item
         android:id="@+id/action_new_task"
         android:orderInCategory="100"

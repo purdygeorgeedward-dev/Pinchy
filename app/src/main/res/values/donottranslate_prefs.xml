@@ -15,6 +15,12 @@
     <bool name="pref_default_value_file_list_persistent_drawer_open">true</bool>
     <string name="pref_key_file_list_show_hidden_files">key_file_list_show_hidden_files</string>
     <bool name="pref_default_value_file_list_show_hidden_files">false</bool>
+    <!-- Pinchy: two boxes -->
+    <string name="pref_key_file_list_two_panes">key_file_list_two_panes</string>
+    <bool name="pref_default_value_file_list_two_panes">false</bool>
+    <string name="pref_key_file_list_pane_layout">key_file_list_pane_layout</string>
+    <string name="pref_default_value_file_list_pane_layout">0</string>
+
     <!-- Pinchy: folder style -->
     <string name="pref_key_folder_style">key_folder_style</string>
     <string name="pref_default_value_folder_style">0</string>
