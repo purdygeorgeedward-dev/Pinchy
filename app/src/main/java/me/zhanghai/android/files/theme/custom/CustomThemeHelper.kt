@@ -42,6 +42,18 @@ object CustomThemeHelper {
         activityBaseThemes[activity] = baseThemeRes
         val customThemeRes = getCustomThemeRes(baseThemeRes, activity)
         activity.setThemeCompat(customThemeRes)
+        applyPinchyTheme(baseThemeRes, activity)
+    }
+
+    // Pinchy: the rounded font everywhere, and the gradient background on full screens in dark mode.
+    private fun applyPinchyTheme(@StyleRes baseThemeRes: Int, activity: Activity) {
+        activity.theme.applyStyle(R.style.ThemeOverlay_Pinchy, true)
+        val themeName = activity.resources.getResourceEntryName(baseThemeRes)
+        // Dialog screens stay see-through, and picture and video viewers stay black.
+        val isFullScreen = "Translucent" !in themeName && "Immersive" !in themeName
+        if (isFullScreen && !Settings.BLACK_NIGHT_MODE.valueCompat) {
+            activity.theme.applyStyle(R.style.ThemeOverlay_Pinchy_Background, true)
+        }
     }
 
     fun sync() {

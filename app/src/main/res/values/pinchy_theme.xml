@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  ~ Pinchy: the rounded font and the gradient background. CustomThemeHelper lays these over the
+  ~ activity theme.
+  -->
+
+<resources>
+
+    <style name="ThemeOverlay.Pinchy" parent="">
+        <item name="viewInflaterClass">me.zhanghai.android.files.ui.PinchyViewInflater</item>
+    </style>
+
+    <!-- Nothing in the light theme. The night version is in values-night. -->
+    <style name="ThemeOverlay.Pinchy.Background" parent="" />
+
+    <color name="pinchy_app_bar">#25262b</color>
+</resources>

@@ -38,6 +38,13 @@ class CrossfadeSubtitleToolbar : Toolbar {
         context, attrs, defStyleAttr
     )
 
+    // Pinchy: the toolbar makes its title views in code, so they need the font here.
+    override fun onViewAdded(child: View) {
+        super.onViewAdded(child)
+
+        (child as? TextView)?.applyPinchyFont()
+    }
+
     override fun getSubtitle(): CharSequence? = nextSubtitle ?: super.getSubtitle()
 
     override fun setSubtitle(subtitle: CharSequence?) {

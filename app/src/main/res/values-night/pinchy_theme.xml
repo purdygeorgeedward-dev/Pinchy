@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- Pinchy: the gradient background with white text on it. -->
+
+<resources>
+
+    <style name="ThemeOverlay.Pinchy.Background" parent="">
+        <item name="android:windowBackground">@drawable/pinchy_background_image</item>
+        <item name="android:textColorPrimary">@color/pinchy_text</item>
+        <item name="android:textColorSecondary">@color/pinchy_text_secondary</item>
+        <item name="android:textColorListItem">@color/pinchy_text</item>
+        <item name="colorAppBarSurface">@color/pinchy_app_bar</item>
+    </style>
+</resources>
