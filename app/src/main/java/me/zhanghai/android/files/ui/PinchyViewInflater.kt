@@ -55,7 +55,7 @@ class PinchyViewInflater : MaterialComponentsViewInflater() {
 
     override fun createAutoCompleteTextView(
         context: Context,
-        attrs: AttributeSet
+        attrs: AttributeSet? // Material declares this one nullable.
     ): AppCompatAutoCompleteTextView =
         super.createAutoCompleteTextView(context, attrs).apply { applyPinchyFont() }
 }
