@@ -58,6 +58,12 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Pinch must not open a file, select it, or trigger pull to refresh.
 - Text editor: pinch changes the text size; one finger still scrolls and selects.
 
+## Owner requests, Dec 29, 2026 (after 0.1.0-alpha.1)
+
+"Pinchy needs the option to use two boxes(windows) so they are stacked or side by side. Default should be stacked in portrait and side by side in landscape (adaptive). Lists need much much tighter vertical space between folders and files. Need theme options for folder styles."
+
+- Tight list: list rows are as tall as their content, about 40dp at normal zoom (was 72dp). `res/layout/file_item_list.xml`. Grid unchanged.
+
 ## Notes for later batches
 
 - Batch 2: Android 12L and later can open a second window beside the first with `FLAG_ACTIVITY_LAUNCH_ADJACENT` plus `FLAG_ACTIVITY_NEW_TASK` ([Android multi-window](https://developer.android.com/develop/ui/views/layout/support-multi-window-mode)), but the phone decides the arrangement. An in-app split lets the user choose side by side or stacked.
