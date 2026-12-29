@@ -97,4 +97,5 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Dec 29, 2026: version 0.1.0-alpha.1 (code 41). Owner asked for a build; pushed to `build/0.1.0-alpha.1`.
 - Dec 29, 2026: crab app icon. Sent after that build started, so it is in the next build, not 0.1.0-alpha.1.
 - Dec 29, 2026 (after build): tight list rows; folder styles; two boxes. Three commits. Not built, not compiled.
+- Dec 29, 2026: version 0.1.0-alpha.2 (code 42). Owner: "Just beautiful. Build that." Pushed to `build/0.1.0-alpha.2`.
 - Dec 29, 2026: build 0.1.0-alpha.1 passed ([run](https://github.com/purdygeorgeedward-dev/Pinchy/actions/runs/52474943067), commit `7ec609a`). Pushed `release-0.1.0-alpha.1` at that commit. Release to post: tag `v0.1.0-alpha.1`. APK artifact expires Jan 8, 2027. Not tried on a phone.
