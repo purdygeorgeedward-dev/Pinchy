@@ -511,8 +511,10 @@ class FileListAdapter(
                 add(ZoomView(thumbnailIconImage))
                 add(ZoomView(nameText.parent as View))
             } else {
-                // List: the row itself.
+                // List: the row itself, and the two lines of text that overlap a little.
                 add(ZoomView(itemLayout))
+                add(ZoomView(nameText))
+                descriptionText?.let { add(ZoomView(it)) }
             }
         }
         private val nameTextSize = nameText.textSize
@@ -535,6 +537,7 @@ class FileListAdapter(
         private val width = view.layoutParams.width
         private val height = view.layoutParams.height
         private val padding = view.paddingStart
+        private val topMargin = (view.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0
 
         fun apply(zoom: Float) {
             view.updateLayoutParams {
@@ -544,6 +547,10 @@ class FileListAdapter(
                 }
                 if (this@ZoomView.height > 0) {
                     height = (this@ZoomView.height * zoom).roundToInt()
+                }
+                // Only negative margins: those are the text overlap.
+                if (this is ViewGroup.MarginLayoutParams && this@ZoomView.topMargin < 0) {
+                    this.topMargin = (this@ZoomView.topMargin * zoom).roundToInt()
                 }
             }
             if (padding > 0) {

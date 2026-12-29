@@ -630,3 +630,10 @@ private fun readWriteLengthPrefixedValue(oldParcel: Parcel, newParcel: Parcel, b
         newParcel.setDataPosition(endPosition)
     }
 }
+
+// Pinchy: the gradient background shows in dark mode, which is now the default. Drop a night mode
+// saved by an earlier version once, so that the default applies. It can still be changed after.
+internal fun upgradeAppToPinchyAlpha3() {
+    val key = application.getString(R.string.pref_key_night_mode)
+    defaultSharedPreferences.edit { remove(key) }
+}

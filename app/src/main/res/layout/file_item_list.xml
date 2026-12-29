@@ -13,11 +13,15 @@
     android:layout_height="wrap_content"
     android:foreground="?selectableItemBackground"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:clipChildren="false">
 
     <!--
       ~ Pinchy: tight rows. The row was two_line_list_item_height (72dp) tall, the icon area and
       ~ menu button touch_target_size (48dp) and the thumbnail large_icon_size (40dp).
+      ~ Dec 29, 2026, "supertight": the icon area went from 40dp to 28dp, the two lines of text lost
+      ~ their font padding and overlap their empty space, and the second line went from 14sp to
+      ~ 12sp. A row is about 30dp.
       -->
     <FrameLayout
         android:id="@+id/iconLayout"
@@ -27,7 +31,7 @@
         android:layout_marginEnd="@dimen/content_start_from_screen_edge_margin_minus_44dp"
         android:clipToPadding="false"
         android:duplicateParentState="true"
-        android:padding="@dimen/touch_target_large_icon_padding">
+        android:padding="@dimen/tight_list_icon_area_padding">
 
         <me.zhanghai.android.files.ui.DisabledAlphaImageView
             android:id="@+id/iconImage"
@@ -77,8 +81,7 @@
         android:layout_weight="1"
         android:duplicateParentState="true"
         android:orientation="vertical"
-        android:paddingTop="1dp"
-        android:paddingBottom="1dp">
+        android:clipChildren="false">
 
         <!-- Lint says android:ellipsize="middle" and android:maxLines="1" crashes. -->
         <TextView
@@ -88,6 +91,8 @@
             android:duplicateParentState="true"
             android:marqueeRepeatLimit="marquee_forever"
             android:singleLine="true"
+            android:includeFontPadding="false"
+            android:layout_marginTop="-3dp"
             android:textAppearance="?textAppearanceListItem" />
 
         <me.zhanghai.android.files.ui.AutoGoneTextView
@@ -97,7 +102,11 @@
             android:duplicateParentState="true"
             android:ellipsize="end"
             android:maxLines="1"
+            android:includeFontPadding="false"
+            android:layout_marginTop="-5dp"
+            android:layout_marginBottom="-1dp"
             android:textAppearance="?textAppearanceListItemSecondary"
+            android:textSize="12sp"
             android:textColor="?android:textColorSecondary" />
     </LinearLayout>
 
@@ -114,8 +123,8 @@
         android:layout_marginEnd="@dimen/screen_edge_margin_minus_12dp_at_least_8dp"
         android:paddingStart="@dimen/touch_target_icon_padding"
         android:paddingEnd="@dimen/touch_target_icon_padding"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
         android:background="@null"
         android:foreground="@drawable/selectable_item_background_oval"
         android:src="@drawable/more_vertical_icon_white_24dp"
