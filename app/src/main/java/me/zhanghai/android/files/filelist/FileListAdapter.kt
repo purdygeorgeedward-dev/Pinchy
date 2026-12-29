@@ -6,13 +6,16 @@
 package me.zhanghai.android.files.filelist
 
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import coil.dispose
@@ -41,6 +44,7 @@ import me.zhanghai.android.files.util.isMaterial3Theme
 import me.zhanghai.android.files.util.layoutInflater
 import me.zhanghai.android.files.util.valueCompat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class FileListAdapter(
     private val listener: Listener
@@ -86,6 +90,21 @@ class FileListAdapter(
             _nameEllipsize = value
             notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
         }
+
+    // Pinchy: size of icons, rows and text, where 1 is normal.
+    var zoom = 1f
+        set(value) {
+            if (field == value) {
+                return
+            }
+            field = value
+            notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
+        }
+
+    // Pinchy: load thumbnails again at their new size after a zoom.
+    fun reloadThumbnails() {
+        notifyItemRangeChanged(0, itemCount, PAYLOAD_RELOAD)
+    }
 
     fun replaceSelectedFiles(files: FileItemSet) {
         val changedFiles = fileItemSetOf()
@@ -231,7 +250,8 @@ class FileListAdapter(
                 isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
             }
         }
-        if (payloads.isNotEmpty()) {
+        holder.applyZoom(zoom)
+        if (payloads.isNotEmpty() && PAYLOAD_RELOAD !in payloads) {
             return
         }
         bindViewHolderAnimation(holder)
@@ -406,6 +426,7 @@ class FileListAdapter(
 
     companion object {
         private val PAYLOAD_STATE_CHANGED = Any()
+        private val PAYLOAD_RELOAD = Any()
 
         private val CALLBACK = object : DiffUtil.ItemCallback<FileItem>() {
             override fun areItemsTheSame(oldItem: FileItem, newItem: FileItem): Boolean =
@@ -464,6 +485,57 @@ class FileListAdapter(
         )
 
         lateinit var popupMenu: PopupMenu
+
+        // Pinchy: the normal sizes, taken before any zoom is applied.
+        private val zoomViews = buildList {
+            val icons = iconLayout as ViewGroup
+            add(ZoomView(icons))
+            icons.children.forEach { add(ZoomView(it)) }
+            if (thumbnailIconImage != null) {
+                // Grid: the large icon and the row with the name.
+                add(ZoomView(thumbnailIconImage))
+                add(ZoomView(nameText.parent as View))
+            } else {
+                // List: the row itself.
+                add(ZoomView(itemLayout))
+            }
+        }
+        private val nameTextSize = nameText.textSize
+        private val descriptionTextSize = descriptionText?.textSize
+        private var appliedZoom = 1f
+
+        fun applyZoom(zoom: Float) {
+            if (appliedZoom == zoom) {
+                return
+            }
+            appliedZoom = zoom
+            zoomViews.forEach { it.apply(zoom) }
+            nameText.setTextSize(TypedValue.COMPLEX_UNIT_PX, nameTextSize * zoom)
+            descriptionText?.setTextSize(TypedValue.COMPLEX_UNIT_PX, descriptionTextSize!! * zoom)
+        }
+    }
+
+    // Pinchy
+    private class ZoomView(private val view: View) {
+        private val width = view.layoutParams.width
+        private val height = view.layoutParams.height
+        private val padding = view.paddingStart
+
+        fun apply(zoom: Float) {
+            view.updateLayoutParams {
+                // Negative values are MATCH_PARENT and WRAP_CONTENT, which stay as they are.
+                if (this@ZoomView.width > 0) {
+                    width = (this@ZoomView.width * zoom).roundToInt()
+                }
+                if (this@ZoomView.height > 0) {
+                    height = (this@ZoomView.height * zoom).roundToInt()
+                }
+            }
+            if (padding > 0) {
+                val zoomedPadding = (padding * zoom).roundToInt()
+                view.setPadding(zoomedPadding, zoomedPadding, zoomedPadding, zoomedPadding)
+            }
+        }
     }
 
     interface Listener {

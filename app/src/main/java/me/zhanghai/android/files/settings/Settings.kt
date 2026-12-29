@@ -181,4 +181,10 @@ object Settings {
             R.string.pref_key_read_remote_files_for_thumbnail,
             R.bool.pref_default_value_read_remote_files_for_thumbnail
         )
+
+    // Pinchy: pinch zoom
+    val FILE_LIST_ZOOM: SettingLiveData<Float> =
+        FloatSettingLiveData(
+            R.string.pref_key_file_list_zoom, R.dimen.pref_default_value_file_list_zoom
+        )
 }

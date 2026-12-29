@@ -92,6 +92,8 @@ import me.zhanghai.android.files.ui.OverlayToolbarActionMode
 import me.zhanghai.android.files.ui.PersistentBarLayout
 import me.zhanghai.android.files.ui.PersistentBarLayoutToolbarActionMode
 import me.zhanghai.android.files.ui.PersistentDrawerLayout
+import me.zhanghai.android.files.ui.PinchZoomDetector
+import me.zhanghai.android.files.ui.PinchZoomItemTouchListener
 import me.zhanghai.android.files.ui.ScrollingViewOnApplyWindowInsetsListener
 import me.zhanghai.android.files.ui.SpeedDialViewOnBackPressedCallback
 import me.zhanghai.android.files.ui.ThemedFastScroller
@@ -244,6 +246,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         binding.recyclerView.layoutManager = layoutManager
         adapter = FileListAdapter(this)
         binding.recyclerView.adapter = adapter
+        // Pinchy: pinch zoom
+        binding.recyclerView.addOnItemTouchListener(
+            PinchZoomItemTouchListener(
+                PinchZoomDetector(
+                    activity, { adapter.zoom }, this::onZoomChanged, this::onZoomEnd
+                )
+            )
+        )
         val fastScroller = ThemedFastScroller.create(binding.recyclerView)
         binding.recyclerView.setOnApplyWindowInsetsListener(
             ScrollingViewOnApplyWindowInsetsListener(binding.recyclerView, fastScroller)
@@ -356,6 +366,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 onPersistentDrawerOpenChanged(it)
             }
         }
+        Settings.FILE_LIST_ZOOM.observe(viewLifecycleOwner) { onZoomChanged(it) }
         viewModel.sortOptionsLiveData.observe(viewLifecycleOwner) { onSortOptionsChanged(it) }
         viewModel.viewSortPathSpecificLiveData.observe(viewLifecycleOwner) {
             onViewSortPathSpecificChanged(it)
@@ -653,6 +664,18 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateViewSortMenuItems()
     }
 
+    // Pinchy: pinch zoom
+    private fun onZoomChanged(zoom: Float) {
+        adapter.zoom = zoom
+        updateSpanCount()
+    }
+
+    private fun onZoomEnd(zoom: Float) {
+        onZoomChanged(zoom)
+        Settings.FILE_LIST_ZOOM.putValue(zoom)
+        adapter.reloadThumbnails()
+    }
+
     private fun updateSpanCount() {
         layoutManager.spanCount = when (viewModel.viewType) {
             FileViewType.LIST -> 1
@@ -663,7 +686,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     persistentDrawerLayout.isDrawerOpen(GravityCompat.START)) {
                     widthDp -= getDimensionDp(R.dimen.navigation_max_width).roundToInt()
                 }
-                (widthDp / 180).coerceAtLeast(2)
+                // Pinchy: fewer, larger cells when zoomed in.
+                // (widthDp / 180).coerceAtLeast(2)
+                ((widthDp / 180).coerceAtLeast(2) / adapter.zoom).roundToInt().coerceAtLeast(1)
             }
         }
     }
