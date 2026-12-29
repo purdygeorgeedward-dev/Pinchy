@@ -69,7 +69,8 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - All files access (`MANAGE_EXTERNAL_STORAGE`) is allowed for file managers, but needs the Permissions Declaration Form and approval ([Play policy](https://support.google.com/googleplay/android-developer/answer/10467955?hl=en)).
 - The manifest also asks for `QUERY_ALL_PACKAGES` and `REQUEST_INSTALL_PACKAGES`. Check Play's current rules for both.
 - `applicationId` is the placeholder `app.pinchy.files`. It cannot change after the first Play upload. The code namespace is still `me.zhanghai.android.files`.
-- Icon, About screen links, privacy policy and translations still come from Material Files.
+- About screen links, privacy policy, translations, shortcut icons and the TV banner still come from Material Files.
+- App icon: the owner's crab, `art/pinchy-mascot.png` (original, untouched). `art/generate-pinchy-icons.py` makes every size. White backdrop (`launcher_icon_background`).
 - Each GitHub debug build is signed with that runner's own key, so a newer build may need the old one uninstalled. A stable signing key is not set up.
 
 ## Push log
@@ -77,3 +78,4 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Dec 29, 2026: batch 0 (setup). Not built, not compiled.
 - Dec 29, 2026: batch 1 (pinch zoom, list and grid; then text editor). Not built, not compiled.
 - Dec 29, 2026: version 0.1.0-alpha.1 (code 41). Owner asked for a build; pushed to `build/0.1.0-alpha.1`.
+- Dec 29, 2026: crab app icon. Sent after that build started, so it is in the next build, not 0.1.0-alpha.1.
