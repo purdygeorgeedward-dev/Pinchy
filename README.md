@@ -58,6 +58,6 @@ Pinchy is a modified version of [Material Files](https://github.com/zhanghai/Mat
 
 Pinchy is distributed under the [GNU General Public License, version 3](LICENSE). Original copyright and license notices are retained.
 
-# AND IT'S FREEEEEEEEEE!
+# AND IT'S FREEEEE!
 
 You're welcome. 🖤
