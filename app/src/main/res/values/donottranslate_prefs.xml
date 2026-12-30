@@ -21,6 +21,14 @@
     <string name="pref_key_file_list_pane_layout">key_file_list_pane_layout</string>
     <string name="pref_default_value_file_list_pane_layout">0</string>
 
+    <!-- Pinchy: background color -->
+    <string name="pref_key_background_color">key_background_color</string>
+    <string name="pref_default_value_background_color">gradient</string>
+    <string-array name="pref_entry_values_background_color">
+        <item>gradient</item><item>theme</item><item>gray</item><item>blue</item>
+        <item>mauve</item><item>green</item><item>sand</item>
+    </string-array>
+
     <!-- Pinchy: folder style -->
     <string name="pref_key_folder_style">key_folder_style</string>
     <string name="pref_default_value_folder_style">0</string>

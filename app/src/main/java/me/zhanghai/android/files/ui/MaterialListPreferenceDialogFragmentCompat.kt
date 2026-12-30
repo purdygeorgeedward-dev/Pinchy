@@ -6,6 +6,13 @@ package me.zhanghai.android.files.ui
 
 import android.content.DialogInterface
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.TextView
+import me.zhanghai.android.files.R
+import me.zhanghai.android.files.filelist.FolderStyle
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.ListPreference
 import kotlinx.parcelize.Parcelize
@@ -47,10 +54,28 @@ class MaterialListPreferenceDialogFragmentCompat : MaterialPreferenceDialogFragm
     override fun onPrepareDialogBuilder(builder: AlertDialog.Builder) {
         super.onPrepareDialogBuilder(builder)
 
-        builder.setSingleChoiceItems(entries, checkedEntryIndex) { dialog, which ->
+        val choose = DialogInterface.OnClickListener { dialog, which ->
             checkedEntryIndex = which
             onClick(dialog, DialogInterface.BUTTON_POSITIVE)
             dialog.dismiss()
+        }
+        if (preference.key == getString(R.string.pref_key_folder_style)) {
+            val context = requireContext()
+            val adapter = object : ArrayAdapter<CharSequence>(
+                context, android.R.layout.select_dialog_singlechoice, entries
+            ) {
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val row = super.getView(position, convertView, parent) as TextView
+                    val style = FolderStyle.entries.getOrNull(entryValues[position].toString().toIntOrNull() ?: -1)
+                    val icon = style?.let { AppCompatResources.getDrawable(context, it.iconRes) }
+                    row.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
+                    row.compoundDrawablePadding = (12 * context.resources.displayMetrics.density).toInt()
+                    return row
+                }
+            }
+            builder.setSingleChoiceItems(adapter, checkedEntryIndex, choose)
+        } else {
+            builder.setSingleChoiceItems(entries, checkedEntryIndex, choose)
         }
         builder.setPositiveButton(null, null)
     }

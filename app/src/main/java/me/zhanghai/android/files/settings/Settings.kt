@@ -123,6 +123,11 @@ object Settings {
             R.string.pref_key_black_night_mode, R.bool.pref_default_value_black_night_mode
         )
 
+    val BACKGROUND_COLOR: SettingLiveData<String> =
+        StringSettingLiveData(
+            R.string.pref_key_background_color, R.string.pref_default_value_background_color
+        )
+
     val FILE_LIST_ANIMATION: SettingLiveData<Boolean> =
         BooleanSettingLiveData(
             R.string.pref_key_file_list_animation, R.bool.pref_default_value_file_list_animation

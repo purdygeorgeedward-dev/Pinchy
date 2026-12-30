@@ -13,4 +13,19 @@
         -->
         <item name="colorAppBarSurface">@color/pinchy_app_bar</item>
     </style>
+    <style name="ThemeOverlay.Pinchy.Background.Gray" parent="">
+        <item name="android:windowBackground">#303339</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Blue" parent="">
+        <item name="android:windowBackground">#20364C</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Mauve" parent="">
+        <item name="android:windowBackground">#443343</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Green" parent="">
+        <item name="android:windowBackground">#263D32</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Sand" parent="">
+        <item name="android:windowBackground">#453D30</item>
+    </style>
 </resources>

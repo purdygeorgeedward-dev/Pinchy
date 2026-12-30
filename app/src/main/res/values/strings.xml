@@ -807,6 +807,16 @@
         <item>Marquee</item>
     </string-array>
     <!-- Pinchy -->
+    <string name="settings_background_color_title">Background color</string>
+    <string-array name="settings_background_color_entries">
+        <item>Original gradient</item>
+        <item>Theme default</item>
+        <item>Gray</item>
+        <item>Blue</item>
+        <item>Mauve</item>
+        <item>Green</item>
+        <item>Sand</item>
+    </string-array>
     <string name="settings_folder_style_title">Folder style</string>
     <string-array name="settings_folder_style_entries">
         <item>Classic</item>

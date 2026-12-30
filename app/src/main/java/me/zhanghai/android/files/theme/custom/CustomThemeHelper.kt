@@ -22,6 +22,7 @@ import me.zhanghai.android.files.util.valueCompat
 
 object CustomThemeHelper {
     private val activityBaseThemes = mutableMapOf<Activity, Int>()
+    private val activityBackgroundColors = mutableMapOf<Activity, String>()
 
     fun initialize(application: Application) {
         application.registerActivityLifecycleCallbacks(object : SimpleActivityLifecycleCallbacks {
@@ -33,6 +34,7 @@ object CustomThemeHelper {
 
             override fun onActivityDestroyed(activity: Activity) {
                 activityBaseThemes.remove(activity)
+                activityBackgroundColors.remove(activity)
             }
         })
     }
@@ -42,6 +44,7 @@ object CustomThemeHelper {
         activityBaseThemes[activity] = baseThemeRes
         val customThemeRes = getCustomThemeRes(baseThemeRes, activity)
         activity.setThemeCompat(customThemeRes)
+        activityBackgroundColors[activity] = Settings.BACKGROUND_COLOR.valueCompat
         applyPinchyTheme(baseThemeRes, activity)
     }
 
@@ -51,8 +54,32 @@ object CustomThemeHelper {
         val themeName = activity.resources.getResourceEntryName(baseThemeRes)
         // Dialog screens stay see-through, and picture and video viewers stay black.
         val isFullScreen = "Translucent" !in themeName && "Immersive" !in themeName
-        if (isFullScreen && !Settings.BLACK_NIGHT_MODE.valueCompat) {
+        val color = Settings.BACKGROUND_COLOR.valueCompat
+        if (isFullScreen && !Settings.BLACK_NIGHT_MODE.valueCompat && color != "theme") {
             activity.theme.applyStyle(R.style.ThemeOverlay_Pinchy_Background, true)
+            val solidOverlay = when (color) {
+                "gray" -> R.style.ThemeOverlay_Pinchy_Background_Gray
+                "blue" -> R.style.ThemeOverlay_Pinchy_Background_Blue
+                "mauve" -> R.style.ThemeOverlay_Pinchy_Background_Mauve
+                "green" -> R.style.ThemeOverlay_Pinchy_Background_Green
+                "sand" -> R.style.ThemeOverlay_Pinchy_Background_Sand
+                else -> 0
+            }
+            if (solidOverlay != 0) activity.theme.applyStyle(solidOverlay, true)
+        }
+    }
+
+    // Recreate each existing window only on an actual change, including both file panes.
+    fun syncBackgroundColor() {
+        val color = Settings.BACKGROUND_COLOR.valueCompat
+        for ((activity, oldColor) in activityBackgroundColors.toMap()) {
+            if (oldColor == color || activity.isFinishing || activity.isDestroyed) continue
+            activityBackgroundColors[activity] = color
+            if (activity is OnThemeChangedListener) {
+                activity.onThemeChanged(activity.themeResIdCompat)
+            } else {
+                activity.recreateCompat()
+            }
         }
     }
 

@@ -42,10 +42,15 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         //Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
         //Settings.NIGHT_MODE.observe(viewLifecycleOwner) { NightModeHelper.sync() }
         //Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
+        Settings.BACKGROUND_COLOR.observe(viewLifecycleOwner, this::onBackgroundColorChanged)
         Settings.THEME_COLOR.observe(viewLifecycleOwner, this::onThemeColorChanged)
         Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner, this::onMaterialDesign3Changed)
         Settings.NIGHT_MODE.observe(viewLifecycleOwner, this::onNightModeChanged)
         Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner, this::onBlackNightModeChanged)
+    }
+
+    private fun onBackgroundColorChanged(backgroundColor: String) {
+        CustomThemeHelper.syncBackgroundColor()
     }
 
     private fun onThemeColorChanged(themeColor: ThemeColor) {

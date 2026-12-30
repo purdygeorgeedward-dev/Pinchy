@@ -9,10 +9,27 @@
 
     <style name="ThemeOverlay.Pinchy" parent="">
         <item name="viewInflaterClass">me.zhanghai.android.files.ui.PinchyViewInflater</item>
+        <item name="listPreferredItemHeightSmall">48dp</item>
+        <item name="android:listPreferredItemHeightSmall">48dp</item>
     </style>
 
     <!-- Nothing in the light theme. The night version is in values-night. -->
     <style name="ThemeOverlay.Pinchy.Background" parent="" />
 
     <color name="pinchy_app_bar">#25262b</color>
+    <style name="ThemeOverlay.Pinchy.Background.Gray" parent="">
+        <item name="android:windowBackground">#ECEEF0</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Blue" parent="">
+        <item name="android:windowBackground">#DCEAF5</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Mauve" parent="">
+        <item name="android:windowBackground">#EADFE8</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Green" parent="">
+        <item name="android:windowBackground">#E2EBE0</item>
+    </style>
+    <style name="ThemeOverlay.Pinchy.Background.Sand" parent="">
+        <item name="android:windowBackground">#EFE6D5</item>
+    </style>
 </resources>
