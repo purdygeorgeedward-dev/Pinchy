@@ -29,8 +29,10 @@ import org.json.JSONObject
  */
 class GitHubApi(
     private val token: String,
-    private val baseUrl: String = "https://api.github.com",
-    private val sleep: (Long) -> Unit = { Thread.sleep(it) }
+    private val baseUrl: String = API_BASE_URL,
+    private val sleep: (Long) -> Unit = { Thread.sleep(it) },
+    private val onWait: (Long) -> Unit = {},
+    private val pacer: GitHubRequestPacer = if (baseUrl == API_BASE_URL) sharedPacer else GitHubRequestPacer()
 ) {
     class Repository(
         val owner: String,
@@ -258,61 +260,64 @@ class GitHubApi(
             .method(method, body)
             .build()
         var attempt = 0
+        val mutation = method != "GET" && method != "HEAD" && method != "OPTIONS"
         while (true) {
             checkInterrupted()
-            val response = try {
-                client.newCall(request).execute()
-            } catch (e: InterruptedIOException) {
-                if (Thread.currentThread().isInterrupted) {
-                    throw e
+            pacer.acquire(mutation, { sleep(it) }, { onWait(it) })
+            try {
+                checkInterrupted()
+                val response = try {
+                    client.newCall(request).execute()
+                } catch (e: InterruptedIOException) {
+                    if (Thread.currentThread().isInterrupted) throw e
+                    throw GitHubException("GitHub took too long to answer. Try again.", 0, e)
+                } catch (e: IOException) {
+                    throw GitHubException(
+                        "Can't reach GitHub. Check the connection. (${e.message})", 0, e
+                    )
                 }
-                throw GitHubException("GitHub took too long to answer. Try again.", 0, e)
-            } catch (e: IOException) {
-                throw GitHubException(
-                    "Can't reach GitHub. Check the connection. (${e.message})", 0, e
-                )
-            }
-            if (response.isSuccessful) {
-                return response
-            }
-            val code = response.code
-            val retryAfter = response.header("Retry-After")?.toLongOrNull()
-            val remaining = response.header("X-RateLimit-Remaining")
-            val reset = response.header("X-RateLimit-Reset")?.toLongOrNull()
-            val message = response.use { errorMessage(it) }
-            val isRateLimit = (code == 403 || code == 429) &&
-                (retryAfter != null || remaining == "0" ||
-                    message.contains("rate limit", ignoreCase = true))
-            if (isRateLimit) {
-                val wait = retryAfter
-                    ?: if (remaining == "0" && reset != null) {
-                        (reset - System.currentTimeMillis() / 1000).coerceAtLeast(1)
-                    } else {
-                        60
+                val code = response.code
+                val retryAfter = response.header("Retry-After")?.toLongOrNull()
+                val exhausted = response.header("X-RateLimit-Remaining") == "0"
+                val reset = response.header("X-RateLimit-Reset")?.toLongOrNull()
+                val wallSeconds = System.currentTimeMillis() / 1000
+                if (response.isSuccessful) {
+                    // The last successful request can exhaust the primary budget. Proactively wait.
+                    if (exhausted && reset != null) {
+                        pacer.deferFor(GitHubRequestPacer.retryWaitMillis(null, true, reset, wallSeconds, 0))
                     }
-                if (wait <= MAX_WAIT_SECONDS && attempt < MAX_RETRIES) {
-                    ++attempt
-                    try {
-                        sleep(wait * 1000)
-                    } catch (e: InterruptedException) {
-                        throw InterruptedIOException().apply { initCause(e) }
+                    return response
+                }
+                val message = response.use { errorMessage(it) }
+                val isRateLimit = code == 429 || (code == 403 &&
+                    (retryAfter != null || exhausted || message.contains("rate limit", ignoreCase = true)))
+                if (isRateLimit) {
+                    val wait = GitHubRequestPacer.retryWaitMillis(
+                        retryAfter, exhausted, reset, wallSeconds, attempt
+                    )
+                    // Record cooldown even when retry is exhausted; other jobs must not keep hitting GitHub.
+                    pacer.deferFor(wait)
+                    if (wait <= GitHubRequestPacer.MAX_AUTO_WAIT_MILLIS && attempt < MAX_RETRIES) {
+                        ++attempt
+                        continue // acquire() waits and reports before making the next request.
                     }
-                    continue
+                    throw GitHubException(
+                        "GitHub's rate limit is reached. Try again in about ${wait / 60_000 + 1} minutes.",
+                        code
+                    )
                 }
                 throw GitHubException(
-                    "GitHub's rate limit is reached. Try again in about ${wait / 60 + 1} minutes.",
+                    when (code) {
+                        401 -> "GitHub did not accept the token. Make a new one and connect again."
+                        403 -> "GitHub refused: $message. Check what the token is allowed to do."
+                        404 -> "Not found on GitHub, or the token can't see it: $message"
+                        else -> "GitHub error $code: $message"
+                    },
                     code
                 )
+            } finally {
+                pacer.release(mutation)
             }
-            throw GitHubException(
-                when (code) {
-                    401 -> "GitHub did not accept the token. Make a new one and connect again."
-                    403 -> "GitHub refused: $message. Check what the token is allowed to do."
-                    404 -> "Not found on GitHub, or the token can't see it: $message"
-                    else -> "GitHub error $code: $message"
-                },
-                code
-            )
         }
     }
 
@@ -394,8 +399,9 @@ class GitHubApi(
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
-        private const val MAX_RETRIES = 3
-        private const val MAX_WAIT_SECONDS = 120L
+        private const val API_BASE_URL = "https://api.github.com"
+        private const val MAX_RETRIES = 5
+        private val sharedPacer = GitHubRequestPacer()
 
         private val client by lazy {
             OkHttpClient.Builder()

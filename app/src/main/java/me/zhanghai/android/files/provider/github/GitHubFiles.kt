@@ -19,11 +19,11 @@ object GitHubFiles {
 
     private val changeListeners = mutableMapOf<() -> Unit, GitHubRepository>()
 
-    fun api(): GitHubApi {
+    fun api(onWait: (Long) -> Unit = {}): GitHubApi {
         val token = GitHubAccount.token ?: throw GitHubException(
             "Not connected to GitHub. Open the side menu, Add storage, then GitHub."
         )
-        return GitHubApi(token)
+        return GitHubApi(token, onWait = onWait)
     }
 
     /** Lists a folder from GitHub and remembers the answer. */

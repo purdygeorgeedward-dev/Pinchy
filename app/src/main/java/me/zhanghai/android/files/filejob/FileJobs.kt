@@ -1114,16 +1114,53 @@ class GitHubPushJob(
         for (source in sources) {
             skippedCount += collect(source, files)
         }
+        var batchNumber = 0
+        var batchCount = 0
+        var currentPath: String? = null
+        var currentTotal = 0
+        var currentDone = 0
+        fun batchStatus(path: String?): String? {
+            if (batchCount == 0) return path
+            val batch = getString(R.string.github_push_batch_format, batchNumber, batchCount)
+            return if (path.isNullOrEmpty()) batch else "$batch · $path"
+        }
+        fun progress(done: Int, total: Int, path: String?) {
+            currentPath = path
+            currentTotal = total
+            currentDone = done
+            postProgress(repositoryName, batchStatus(path), total, done, false)
+        }
         val result = try {
-            GitHubUploader(GitHubFiles.api()).upload(
+            val api = GitHubFiles.api { remainingMillis ->
+                val status = if (remainingMillis > 0) {
+                    val seconds = (remainingMillis + 999L) / 1000L
+                    batchStatus(getString(R.string.github_push_wait_format, seconds))
+                } else {
+                    batchStatus(currentPath)
+                }
+                // On long automatic cooldowns, keep the active progress and Cancel visible.
+                postProgress(repositoryName, status, currentTotal, currentDone, true)
+            }
+            GitHubUploader(api).upload(
                 repository.owner, repository.name, repository.branch, files, message,
                 object : GitHubUploader.Listener {
                     override fun onPreparing(done: Int, total: Int, path: String) {
-                        postProgress(repositoryName, path, total, done, false)
+                        batchNumber = 0
+                        batchCount = 0
+                        progress(done, total, path)
+                    }
+
+                    override fun onBatch(batch: Int, batches: Int, done: Int, total: Int) {
+                        batchNumber = batch
+                        batchCount = batches
+                        currentTotal = total
+                        currentDone = done
+                        currentPath = null
+                        postProgress(repositoryName, batchStatus(null), total, done, true)
                     }
 
                     override fun onUploading(done: Int, total: Int, path: String) {
-                        postProgress(repositoryName, path, total, done, false)
+                        progress(done, total, path)
                     }
 
                     override fun confirmReplace(paths: List<String>): Boolean =

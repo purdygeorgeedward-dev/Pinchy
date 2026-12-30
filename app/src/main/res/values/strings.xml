@@ -579,6 +579,8 @@
     <string name="github_push_error_repository">Choose a repository</string>
     <string name="github_push_error_message">Write a commit message</string>
     <string name="github_push_error_not_github">Pick a folder in a GitHub drive</string>
+    <string name="github_push_batch_format">Sending batch %1$d of %2$d</string>
+    <string name="github_push_wait_format">Waiting for GitHub (%1$d s)</string>
     <string name="github_push_notification_title_format">Pushing to %1$s</string>
     <string name="github_push_error_title">Push to GitHub failed</string>
     <string name="github_push_replace_title">Replace files on GitHub?</string>

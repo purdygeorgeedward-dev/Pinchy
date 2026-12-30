@@ -36,6 +36,9 @@ class GitHubUploader(private val api: GitHubApi) {
 
         fun onUploading(done: Int, total: Int, path: String) {}
 
+        /** Actual staging groups of at most 50 changed files; the branch is still committed once. */
+        fun onBatch(batch: Int, batches: Int, done: Int, total: Int) {}
+
         /** Called before files that exist with other content are replaced. */
         fun confirmReplace(paths: List<String>): Boolean = true
     }
@@ -118,8 +121,12 @@ class GitHubUploader(private val api: GitHubApi) {
             var tree = rootTree
             val batch = mutableListOf<GitHubApi.NewEntry>()
             var batchSize = 0
+            val batches = GitHubRequestPacer.batches(changes.size)
             for ((index, change) in changes.withIndex()) {
                 checkInterrupted()
+                if (index % GitHubRequestPacer.FILES_PER_BATCH == 0) {
+                    listener.onBatch(GitHubRequestPacer.batchForIndex(index), batches, index, changes.size)
+                }
                 listener.onUploading(index, changes.size, change.source.path)
                 // Small text files travel inside the tree request, which saves a request each.
                 val text = inlineText(change.source)
@@ -142,7 +149,8 @@ class GitHubUploader(private val api: GitHubApi) {
                         GitHubApi.NewEntry(change.source.path, change.mode, change.sha, null)
                     )
                 }
-                if (batch.size >= MAX_BATCH_COUNT || batchSize >= MAX_BATCH_SIZE) {
+                if ((index + 1) % GitHubRequestPacer.FILES_PER_BATCH == 0 ||
+                    batch.size >= MAX_BATCH_COUNT || batchSize >= MAX_BATCH_SIZE) {
                     tree = api.createTree(owner, repo, tree, batch)
                     batch.clear()
                     batchSize = 0
