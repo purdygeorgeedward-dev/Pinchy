@@ -23,9 +23,9 @@
 
     <!-- Pinchy: background color -->
     <string name="pref_key_background_color">key_background_color</string>
-    <string name="pref_default_value_background_color">gradient</string>
+    <string name="pref_default_value_background_color">system</string>
     <string-array name="pref_entry_values_background_color">
-        <item>gradient</item><item>theme</item><item>gray</item><item>blue</item>
+        <item>system</item><item>gradient</item><item>theme</item><item>gray</item><item>blue</item>
         <item>mauve</item><item>green</item><item>sand</item>
     </string-array>
 
@@ -74,10 +74,8 @@
     <string name="pref_key_material_design_3">key_material_design_3</string>
     <bool name="pref_default_value_material_design_3">false</bool>
     <string name="pref_key_night_mode">key_night_mode</string>
-    <!-- Pinchy: dark by default, for the gradient background and white text. Was follow system:
+    <!-- Pinchy: follow Android's selected light/dark mode by default. -->
     <string name="pref_default_value_night_mode">0</string>
-    -->
-    <string name="pref_default_value_night_mode">2</string>
     <string-array name="pref_entry_values_night_mode">
         <item>0</item>
         <item>1</item>

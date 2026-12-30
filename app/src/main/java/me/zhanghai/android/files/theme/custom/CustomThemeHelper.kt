@@ -48,14 +48,17 @@ object CustomThemeHelper {
         applyPinchyTheme(baseThemeRes, activity)
     }
 
-    // Pinchy: the rounded font everywhere, and the gradient background on full screens in dark mode.
+    // Pinchy: the rounded font everywhere and the selected full-screen background.
     private fun applyPinchyTheme(@StyleRes baseThemeRes: Int, activity: Activity) {
         activity.theme.applyStyle(R.style.ThemeOverlay_Pinchy, true)
         val themeName = activity.resources.getResourceEntryName(baseThemeRes)
         // Dialog screens stay see-through, and picture and video viewers stay black.
         val isFullScreen = "Translucent" !in themeName && "Immersive" !in themeName
         val color = Settings.BACKGROUND_COLOR.valueCompat
-        if (isFullScreen && !Settings.BLACK_NIGHT_MODE.valueCompat && color != "theme") {
+        if (isFullScreen && !Settings.BLACK_NIGHT_MODE.valueCompat && color == "system") {
+            // Do not inherit the gradient or its fixed text/app-bar colors in system mode.
+            activity.theme.applyStyle(R.style.ThemeOverlay_Pinchy_Background_System, true)
+        } else if (isFullScreen && !Settings.BLACK_NIGHT_MODE.valueCompat && color != "theme") {
             activity.theme.applyStyle(R.style.ThemeOverlay_Pinchy_Background, true)
             val solidOverlay = when (color) {
                 "gray" -> R.style.ThemeOverlay_Pinchy_Background_Gray

@@ -271,7 +271,7 @@ class FileListAdapter(
                 isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
             }
         }
-        holder.applyZoom(zoom, gridCellDp)
+        holder.applyZoom(zoom, gridCellDp, isDirectory)
         if (payloads.isNotEmpty() && PAYLOAD_RELOAD !in payloads) {
             return
         }
@@ -534,16 +534,25 @@ class FileListAdapter(
         private val gridMenu = if (thumbnailIconImage != null) ZoomView(menuButton) else null
         private val nameTextSize = nameText.textSize
         private val density = itemLayout.resources.displayMetrics.density
+        private val folderAreaHeight = itemLayout.resources.getDimensionPixelSize(
+            R.dimen.tight_list_folder_area_height
+        )
         private var appliedZoom = Float.NaN
         private var appliedCell = Float.NaN
+        private var appliedFolder = false
 
-        fun applyZoom(zoom: Float, gridCellDp: Float) {
+        fun applyZoom(zoom: Float, gridCellDp: Float, isDirectory: Boolean) {
             if (thumbnailIconImage == null) {
-                if (appliedZoom == zoom) return
+                if (appliedZoom == zoom && appliedFolder == isDirectory) return
                 appliedZoom = zoom
+                appliedFolder = isDirectory
                 // Enlarge the preview only. Android's normal text sizes and font scaling
                 // remain unchanged, so long filenames/metadata keep their horizontal space.
-                iconViews.forEach { it.apply(FileGallerySizing.clampListZoom(zoom)) }
+                val listZoom = FileGallerySizing.clampListZoom(zoom)
+                iconViews.forEachIndexed { index, zoomView ->
+                    // Only shorten folder rows. Media still need the 40dp thumbnail plus padding.
+                    zoomView.apply(listZoom, if (index == 0 && isDirectory) folderAreaHeight else null)
+                }
                 return
             }
             if (appliedCell == gridCellDp) return
@@ -583,14 +592,14 @@ class FileListAdapter(
         private val padding = view.paddingStart
         private val topMargin = (view.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0
 
-        fun apply(zoom: Float) {
+        fun apply(zoom: Float, heightOverride: Int? = null) {
             view.updateLayoutParams {
                 // Negative values are MATCH_PARENT and WRAP_CONTENT, which stay as they are.
                 if (this@ZoomView.width > 0) {
                     width = (this@ZoomView.width * zoom).roundToInt()
                 }
                 if (this@ZoomView.height > 0) {
-                    height = (this@ZoomView.height * zoom).roundToInt()
+                    height = ((heightOverride ?: this@ZoomView.height) * zoom).roundToInt()
                 }
                 // Only negative margins: those are the text overlap.
                 if (this is ViewGroup.MarginLayoutParams && this@ZoomView.topMargin < 0) {

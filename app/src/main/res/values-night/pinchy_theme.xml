@@ -13,6 +13,10 @@
         -->
         <item name="colorAppBarSurface">@color/pinchy_app_bar</item>
     </style>
+    <!-- System background: solid white in light mode, solid black in dark mode. -->
+    <style name="ThemeOverlay.Pinchy.Background.System" parent="">
+        <item name="android:windowBackground">#000000</item>
+    </style>
     <style name="ThemeOverlay.Pinchy.Background.Gray" parent="">
         <item name="android:windowBackground">#303339</item>
     </style>

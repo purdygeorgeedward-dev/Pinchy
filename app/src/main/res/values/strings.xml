@@ -809,6 +809,7 @@
     <!-- Pinchy -->
     <string name="settings_background_color_title">Background color</string>
     <string-array name="settings_background_color_entries">
+        <item>System (black or white)</item>
         <item>Original gradient</item>
         <item>Theme default</item>
         <item>Gray</item>

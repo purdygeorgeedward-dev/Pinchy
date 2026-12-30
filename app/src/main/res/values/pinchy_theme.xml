@@ -17,6 +17,10 @@
     <style name="ThemeOverlay.Pinchy.Background" parent="" />
 
     <color name="pinchy_app_bar">#25262b</color>
+    <!-- System background: solid white in light mode, solid black in dark mode. -->
+    <style name="ThemeOverlay.Pinchy.Background.System" parent="">
+        <item name="android:windowBackground">#FFFFFF</item>
+    </style>
     <style name="ThemeOverlay.Pinchy.Background.Gray" parent="">
         <item name="android:windowBackground">#ECEEF0</item>
     </style>
