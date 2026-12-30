@@ -98,6 +98,7 @@ import me.zhanghai.android.files.util.toEnumSet
 import me.zhanghai.android.files.util.withChooser
 import me.zhanghai.android.files.provider.github.GitHubFiles
 import me.zhanghai.android.files.provider.github.GitHubRepository
+import me.zhanghai.android.files.provider.github.client.GitHubRequestPacer
 import me.zhanghai.android.files.provider.github.client.GitHubUploader
 import me.zhanghai.android.files.provider.common.newInputStream
 
@@ -1116,12 +1117,15 @@ class GitHubPushJob(
         }
         var batchNumber = 0
         var batchCount = 0
+        var batchFileCount = 0
         var currentPath: String? = null
         var currentTotal = 0
         var currentDone = 0
         fun batchStatus(path: String?): String? {
             if (batchCount == 0) return path
-            val batch = getString(R.string.github_push_batch_format, batchNumber, batchCount)
+            val batch = getQuantityString(
+                R.plurals.github_push_batch_format, batchFileCount, batchNumber, batchCount, batchFileCount
+            )
             return if (path.isNullOrEmpty()) batch else "$batch · $path"
         }
         fun progress(done: Int, total: Int, path: String?) {
@@ -1147,12 +1151,14 @@ class GitHubPushJob(
                     override fun onPreparing(done: Int, total: Int, path: String) {
                         batchNumber = 0
                         batchCount = 0
+                        batchFileCount = 0
                         progress(done, total, path)
                     }
 
                     override fun onBatch(batch: Int, batches: Int, done: Int, total: Int) {
                         batchNumber = batch
                         batchCount = batches
+                        batchFileCount = GitHubRequestPacer.batchFileCount(total, done)
                         currentTotal = total
                         currentDone = done
                         currentPath = null

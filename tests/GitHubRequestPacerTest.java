@@ -58,6 +58,16 @@ public class GitHubRequestPacerTest {
         check(GitHubRequestPacer.retryWaitMillis(1L, false, null, 100, 2) == 240_000L, "repeat secondary limit backoff");
         check(GitHubRequestPacer.batches(0)==0 && GitHubRequestPacer.batches(1)==1 && GitHubRequestPacer.batches(50)==1 && GitHubRequestPacer.batches(51)==2 && GitHubRequestPacer.batches(150)==3 && GitHubRequestPacer.batches(151)==4, "batch count");
         for (int i=0;i<300;i++) check(GitHubRequestPacer.batchForIndex(i)==i/50+1,"batch progress index");
+        for (int total=1;total<=1000;total++) {
+            int sum=0;
+            for (int done=0;done<total;done+=GitHubRequestPacer.FILES_PER_BATCH) {
+                int count=GitHubRequestPacer.batchFileCount(total,done);
+                check(count>=1 && count<=50,"batch size"); sum+=count;
+            }
+            check(sum==total,"all changed files represented");
+        }
+        check(GitHubRequestPacer.batchFileCount(120,100)==20,"last partial batch size");
+        check(GitHubRequestPacer.batchFileCount(101,100)==1,"one-file final batch");
         pacer.deferFor(70_000);
         try {
             pacer.acquire(true, delay -> { throw new InterruptedException(); }, notices::add);

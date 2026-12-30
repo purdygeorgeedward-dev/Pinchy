@@ -118,4 +118,7 @@ public final class GitHubRequestPacer {
         return changedFiles <= 0 ? 0 : (changedFiles - 1) / FILES_PER_BATCH + 1;
     }
     public static int batchForIndex(int zeroBasedIndex) { return zeroBasedIndex / FILES_PER_BATCH + 1; }
+    public static int batchFileCount(int total, int completedBeforeBatch) {
+        return Math.min(FILES_PER_BATCH, Math.max(0, total - completedBeforeBatch));
+    }
 }
