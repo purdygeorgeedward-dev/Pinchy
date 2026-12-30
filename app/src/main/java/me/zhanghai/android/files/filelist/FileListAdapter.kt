@@ -102,12 +102,22 @@ class FileListAdapter(
             notifyItemRangeChanged(0, itemCount, PAYLOAD_RELOAD)
         }
 
-    // Pinchy: size of icons, rows and text, where 1 is normal.
+    // Pinchy: list thumbnail zoom or grid tile zoom, where 1 is normal.
     var zoom = 1f
         set(value) {
             if (field == value) {
                 return
             }
+            field = value
+            // Grid holders are invalidated by actual cell width, not every fractional pinch.
+            if (!this::_viewType.isInitialized || _viewType == FileViewType.LIST) {
+                notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
+            }
+        }
+
+    var gridCellDp = 144f
+        set(value) {
+            if (field == value) return
             field = value
             notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
         }
@@ -261,7 +271,7 @@ class FileListAdapter(
                 isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
             }
         }
-        holder.applyZoom(zoom)
+        holder.applyZoom(zoom, gridCellDp)
         if (payloads.isNotEmpty() && PAYLOAD_RELOAD !in payloads) {
             return
         }
@@ -515,35 +525,54 @@ class FileListAdapter(
 
         lateinit var popupMenu: PopupMenu
 
-        // Pinchy: the normal sizes, taken before any zoom is applied.
-        private val zoomViews = buildList {
+        // Capture unscaled sizes once; never compound zoom on recycled holders.
+        private val iconViews = buildList {
             val icons = iconLayout as ViewGroup
-            if (thumbnailIconImage != null) {
-                // Grid preview size follows the cell width; overlay buttons remain usable.
-                // The caption scales separately from the square preview.
-                add(ZoomView(nameText))
-            } else {
-                add(ZoomView(icons))
-                icons.children.forEach { add(ZoomView(it)) }
-                // List: the row itself, and the two lines of text that overlap a little.
-                add(ZoomView(itemLayout))
-                add(ZoomView(nameText))
-                descriptionText?.let { add(ZoomView(it)) }
-            }
+            add(ZoomView(icons))
+            icons.children.forEach { add(ZoomView(it)) }
         }
+        private val gridMenu = if (thumbnailIconImage != null) ZoomView(menuButton) else null
         private val nameTextSize = nameText.textSize
-        private val descriptionTextSize = descriptionText?.textSize
-        private var appliedZoom = 1f
+        private val density = itemLayout.resources.displayMetrics.density
+        private var appliedZoom = Float.NaN
+        private var appliedCell = Float.NaN
 
-        fun applyZoom(zoom: Float) {
-            if (appliedZoom == zoom) {
+        fun applyZoom(zoom: Float, gridCellDp: Float) {
+            if (thumbnailIconImage == null) {
+                if (appliedZoom == zoom) return
+                appliedZoom = zoom
+                // Enlarge the preview only. Android's normal text sizes and font scaling
+                // remain unchanged, so long filenames/metadata keep their horizontal space.
+                iconViews.forEach { it.apply(FileGallerySizing.clampListZoom(zoom)) }
                 return
             }
-            appliedZoom = zoom
-            zoomViews.forEach { it.apply(zoom) }
-            val nameZoom = if (thumbnailIconImage != null) zoom.coerceIn(0.85f, 1.25f) else zoom
-            nameText.setTextSize(TypedValue.COMPLEX_UNIT_PX, nameTextSize * nameZoom)
-            descriptionText?.setTextSize(TypedValue.COMPLEX_UNIT_PX, descriptionTextSize!! * zoom)
+            if (appliedCell == gridCellDp) return
+            appliedCell = gridCellDp
+            // The preview is a square with match_parent width. Its measured cell width
+            // drives captions, gutters and inset controls together through the same policy.
+            val gutter = (FileGallerySizing.gutterDp(gridCellDp) * density).roundToInt()
+            val previewFrame = thumbnailImage.parent as View
+            previewFrame.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = gutter
+                marginEnd = gutter
+                topMargin = gutter
+            }
+            nameText.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = gutter
+                marginEnd = gutter
+                topMargin = (gutter / 2).coerceAtLeast(1)
+                bottomMargin = gutter
+            }
+            val lines = FileGallerySizing.captionLines(gridCellDp)
+            nameText.minLines = lines
+            nameText.maxLines = lines
+            nameText.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                nameTextSize * FileGallerySizing.captionScale(gridCellDp))
+            val inset = (FileGallerySizing.iconInsetDp(gridCellDp) * density).roundToInt()
+            thumbnailIconImage.setPadding(inset, inset, inset, inset)
+            val overlay = FileGallerySizing.overlayScale(gridCellDp)
+            iconViews.forEach { it.apply(overlay) }
+            gridMenu?.apply(overlay)
         }
     }
 

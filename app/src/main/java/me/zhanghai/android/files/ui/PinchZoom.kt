@@ -18,6 +18,7 @@ class PinchZoomDetector(
     context: Context,
     private val getZoom: () -> Float,
     private val onZoom: (Float) -> Unit,
+    private val clampZoom: (Float) -> Float = { it.coerceIn(MIN_ZOOM, MAX_ZOOM) },
     private val onZoomEnd: (Float) -> Unit
 ) : ScaleGestureDetector.SimpleOnScaleGestureListener() {
     private val detector = ScaleGestureDetector(context, this).apply {
@@ -33,12 +34,12 @@ class PinchZoomDetector(
     }
 
     override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
-        zoom = getZoom()
+        zoom = clampZoom(getZoom())
         return true
     }
 
     override fun onScale(detector: ScaleGestureDetector): Boolean {
-        zoom = (zoom * detector.scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        zoom = clampZoom(zoom * detector.scaleFactor)
         onZoom(zoom)
         return true
     }

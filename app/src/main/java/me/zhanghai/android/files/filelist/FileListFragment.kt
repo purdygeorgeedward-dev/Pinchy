@@ -264,10 +264,22 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         binding.recyclerView.addOnItemTouchListener(
             PinchZoomItemTouchListener(
                 PinchZoomDetector(
-                    activity, { adapter.zoom }, this::onZoomChanged, this::onZoomEnd
+                    activity, { adapter.zoom }, this::onZoomChanged, this::boundZoom, this::onZoomEnd
                 )
             )
         )
+        // Recalculate from the actual pane after rotation, drawer changes or splitter/layout.
+        binding.recyclerView.addOnLayoutChangeListener { recycler, left, _, right, _,
+            oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) {
+                recycler.post {
+                    if (view != null) {
+                        updateSpanCount()
+                        adapter.reloadThumbnails()
+                    }
+                }
+            }
+        }
         val fastScroller = ThemedFastScroller.create(binding.recyclerView)
         binding.recyclerView.setOnApplyWindowInsetsListener(
             ScrollingViewOnApplyWindowInsetsListener(binding.recyclerView, fastScroller)
@@ -398,7 +410,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 onPersistentDrawerOpenChanged(it)
             }
         }
-        Settings.FILE_LIST_ZOOM.observe(viewLifecycleOwner) { onZoomChanged(it) }
+        Settings.FILE_LIST_ZOOM.observe(viewLifecycleOwner) {
+            if (viewModel.viewTypeLiveData.value == FileViewType.LIST) onZoomChanged(it)
+        }
+        Settings.FILE_LIST_GRID_ZOOM.observe(viewLifecycleOwner) {
+            if (viewModel.viewTypeLiveData.value == FileViewType.GRID) onZoomChanged(it)
+        }
         Settings.FOLDER_STYLE.observe(viewLifecycleOwner) { adapter.folderStyle = it }
         Settings.FILE_LIST_TWO_PANES.observe(viewLifecycleOwner) { onPanesChanged() }
         Settings.FILE_LIST_PANE_LAYOUT.observe(viewLifecycleOwner) { onPanesChanged() }
@@ -796,47 +813,59 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun onViewTypeChanged(viewType: FileViewType) {
-        updateSpanCount()
         adapter.viewType = viewType
+        onZoomChanged(when (viewType) {
+            FileViewType.LIST -> Settings.FILE_LIST_ZOOM.valueCompat
+            FileViewType.GRID -> Settings.FILE_LIST_GRID_ZOOM.valueCompat
+        })
         updateViewSortMenuItems()
     }
 
-    // Pinchy: pinch zoom
+    private fun boundZoom(zoom: Float): Float =
+        if (viewModel.viewTypeLiveData.value == FileViewType.GRID) {
+            FileGallerySizing.clampGridZoom(zoom, galleryWidthDp())
+        } else {
+            FileGallerySizing.clampListZoom(zoom)
+        }
+
     private fun onZoomChanged(zoom: Float) {
-        adapter.zoom = zoom
+        adapter.zoom = boundZoom(zoom)
         updateSpanCount()
     }
 
     private fun onZoomEnd(zoom: Float) {
         onZoomChanged(zoom)
-        Settings.FILE_LIST_ZOOM.putValue(zoom)
+        when (viewModel.viewTypeLiveData.value) {
+            FileViewType.GRID -> Settings.FILE_LIST_GRID_ZOOM.putValue(adapter.zoom)
+            FileViewType.LIST -> Settings.FILE_LIST_ZOOM.putValue(adapter.zoom)
+            null -> Unit
+        }
         adapter.reloadThumbnails()
     }
 
-    private fun updateSpanCount() {
-        // Pinchy: not loaded yet when the box settings are first delivered.
-        val viewType = viewModel.viewTypeLiveData.value ?: return
-        // layoutManager.spanCount = when (viewModel.viewType) {
-        layoutManager.spanCount = when (viewType) {
-            FileViewType.LIST -> 1
-            FileViewType.GRID -> {
-                var widthDp = resources.configuration.screenWidthDp
-                val persistentDrawerLayout = binding.persistentDrawerLayout
-                if (persistentDrawerLayout != null &&
-                    persistentDrawerLayout.isDrawerOpen(GravityCompat.START)) {
-                    widthDp -= getDimensionDp(R.dimen.navigation_max_width).roundToInt()
-                }
-                // Pinchy: a box beside another one is half as wide.
-                val isSideBySide = (requireActivity() as FileListActivity).isSideBySide
-                if (isSideBySide) {
-                    widthDp /= 2
-                }
-                // Pinchy: fewer, larger cells when zoomed in.
-                // (widthDp / 180).coerceAtLeast(2)
-                ((widthDp / 180).coerceAtLeast(if (isSideBySide) 1 else 2) / adapter.zoom)
-                    .roundToInt().coerceAtLeast(1)
-            }
+    private fun galleryWidthDp(): Float {
+        val recycler = binding.recyclerView
+        val measured = recycler.width - recycler.paddingLeft - recycler.paddingRight
+        if (measured > 0) return measured / resources.displayMetrics.density
+        // Initial observation can arrive before layout. Replace this estimate after layout.
+        var width = resources.configuration.screenWidthDp.toFloat()
+        if (binding.persistentDrawerLayout?.isDrawerOpen(GravityCompat.START) == true) {
+            width -= getDimensionDp(R.dimen.navigation_max_width)
         }
+        if ((requireActivity() as FileListActivity).isSideBySide) width /= 2
+        return width.coerceAtLeast(1f)
+    }
+
+    private fun updateSpanCount() {
+        val viewType = viewModel.viewTypeLiveData.value ?: return
+        if (viewType == FileViewType.LIST) {
+            if (layoutManager.spanCount != 1) layoutManager.spanCount = 1
+            return
+        }
+        val width = galleryWidthDp()
+        val columns = FileGallerySizing.columns(width, adapter.zoom)
+        if (layoutManager.spanCount != columns) layoutManager.spanCount = columns
+        adapter.gridCellDp = width / columns
     }
 
     private fun onSortOptionsChanged(sortOptions: FileSortOptions) {

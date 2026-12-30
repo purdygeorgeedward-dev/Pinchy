@@ -147,3 +147,14 @@ How it is built:
 - Owner authorized the Alpha 5 build. Android compile and device checks pending at the time of this push. No release published. Visual and interaction checks on device remain essential.
 
 - Dec 30, 2026: Owner requested build after gallery/settings changes. Alpha 5 (code 45) branch build/0.1.0-alpha.5; cumulative development parent 72b84c097f86f823d12592d129bccf6cb7ebcb35.
+
+## Dec 30, 2026 — Alpha 5 gallery pinch and list type correction
+
+Owner's device screenshots showed filename/date text growing to the size of the list thumbnail, and a gallery limited to three columns at its smallest. Approved correction: thumbnail scaling must not enlarge list fonts; the gallery must support tiny images through a single full-width preview, with its captions sized with the tiles.
+
+- List: retain Alpha 5's aspect-preserving 40dp base thumbnails and 42dp icon area; pinch only changes the preview, icon and badge size (0.65x–2.5x), with normal Android filename and metadata typography unaffected.
+- Gallery: calculate columns from actual available pane width and a 44dp minimum cell. Pinch expands to one column, with the preview filling the available width except for the gutter. Captions, gutters, fallback icon insets and overlay controls derive from actual cell width. Very dense cells have one caption line; normal and larger cells have two. Text remains within 75–125% of its 12sp base (system font scaling preserved). Existing fit-center previews preserve aspect ratio; the duplicate text-adjacent icon is still absent. Compact overlay controls remain available.
+- Independently remember list and gallery zoom so switching views cannot inherit an unsuitable scale. Existing list preference retained. Grid begins at normal zoom on upgrade; stored grid preference then persists. Text editor keeps previous zoom limits and behavior. Recalculate columns after actual pane layout/drawer/orientation changes.
+- Verify: Java geometry test exercises 1,441 widths and 101 zoom steps each. Device checks: portrait list at min/max; grid both endpoints; long filename ellipsis, selected badges, overflow, tap and long press; rotate and switch pane sizes; close/reopen and change modes; original text-editor pinch, file operations, theme, artwork, and GitHub drives unchanged. Android build and device test require subsequent authorized build.
+
+- Dec 30, 2026: gallery/list zoom fix based on exact Alpha 5 release commit f651e9dd; push `dot/pinchy-zoom-fix`, no new build or release requested.

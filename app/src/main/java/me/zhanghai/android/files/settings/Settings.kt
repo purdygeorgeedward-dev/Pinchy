@@ -214,6 +214,11 @@ object Settings {
             R.string.pref_key_file_list_zoom, R.dimen.pref_default_value_file_list_zoom
         )
 
+    val FILE_LIST_GRID_ZOOM: SettingLiveData<Float> =
+        FloatSettingLiveData(
+            R.string.pref_key_file_list_grid_zoom, R.dimen.pref_default_value_file_list_grid_zoom
+        )
+
     val TEXT_EDITOR_ZOOM: SettingLiveData<Float> =
         FloatSettingLiveData(
             R.string.pref_key_text_editor_zoom, R.dimen.pref_default_value_text_editor_zoom

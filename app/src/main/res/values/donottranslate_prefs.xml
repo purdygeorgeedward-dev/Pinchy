@@ -45,6 +45,8 @@
     <!-- Pinchy: pinch zoom -->
     <string name="pref_key_file_list_zoom">key_file_list_zoom</string>
     <item name="pref_default_value_file_list_zoom" type="dimen" format="float">1.0</item>
+    <string name="pref_key_file_list_grid_zoom">key_file_list_grid_zoom</string>
+    <item name="pref_default_value_file_list_grid_zoom" type="dimen" format="float">1.0</item>
     <string name="pref_key_text_editor_zoom">key_text_editor_zoom</string>
     <item name="pref_default_value_text_editor_zoom" type="dimen" format="float">1.0</item>
 
