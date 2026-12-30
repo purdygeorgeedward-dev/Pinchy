@@ -85,6 +85,15 @@
     </string-array>
     <string name="pref_key_black_night_mode">key_black_night_mode</string>
     <bool name="pref_default_value_black_night_mode">false</bool>
+    <string name="pref_key_file_list_text_scale">key_file_list_text_scale</string>
+    <string name="pref_default_value_file_list_text_scale">100</string>
+    <string name="pref_key_file_list_font">key_file_list_font</string>
+    <string name="pref_default_value_file_list_font">rounded</string>
+    <string name="pref_key_file_list_row_style">key_file_list_row_style</string>
+    <string name="pref_default_value_file_list_row_style">plain</string>
+    <string-array name="pref_entry_values_file_list_row_style">
+        <item>plain</item><item>lines</item><item>bars</item>
+    </string-array>
     <string name="pref_key_file_list_animation">key_file_list_animation</string>
     <bool name="pref_default_value_file_list_animation">true</bool>
     <string name="pref_key_file_name_ellipsize">key_file_name_ellipsize</string>

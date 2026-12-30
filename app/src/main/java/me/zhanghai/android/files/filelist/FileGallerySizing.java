@@ -25,9 +25,22 @@ public final class FileGallerySizing {
         return Math.max(1, Math.min(max, target));
     }
 
-    public static float captionScale(float cellDp) {
-        // Let labels follow the real cell size, not an independent arbitrary gesture scale.
-        return clamp(cellDp / NORMAL_CELL_DP, 0.75f, 1.25f);
+    public static final int MIN_TEXT_PERCENT = 75;
+    public static final int MAX_TEXT_PERCENT = 125;
+
+    /** File text is chosen independently; neither tile width nor pinch zoom is an input. */
+    public static float textScale(String preference) {
+        if (preference == null) return 1f;
+        try {
+            int percent = Integer.parseInt(preference);
+            return percent >= MIN_TEXT_PERCENT && percent <= MAX_TEXT_PERCENT ? percent / 100f : 1f;
+        } catch (NumberFormatException e) {
+            return 1f;
+        }
+    }
+
+    public static float clampTextScale(float scale) {
+        return clamp(scale, MIN_TEXT_PERCENT / 100f, MAX_TEXT_PERCENT / 100f);
     }
 
     public static int captionLines(float cellDp) {

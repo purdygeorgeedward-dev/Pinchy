@@ -128,6 +128,21 @@ object Settings {
             R.string.pref_key_background_color, R.string.pref_default_value_background_color
         )
 
+    val FILE_LIST_TEXT_SCALE: SettingLiveData<String> =
+        StringSettingLiveData(
+            R.string.pref_key_file_list_text_scale, R.string.pref_default_value_file_list_text_scale
+        )
+
+    val FILE_LIST_FONT: SettingLiveData<String> =
+        StringSettingLiveData(
+            R.string.pref_key_file_list_font, R.string.pref_default_value_file_list_font
+        )
+
+    val FILE_LIST_ROW_STYLE: SettingLiveData<String> =
+        StringSettingLiveData(
+            R.string.pref_key_file_list_row_style, R.string.pref_default_value_file_list_row_style
+        )
+
     val FILE_LIST_ANIMATION: SettingLiveData<Boolean> =
         BooleanSettingLiveData(
             R.string.pref_key_file_list_animation, R.bool.pref_default_value_file_list_animation

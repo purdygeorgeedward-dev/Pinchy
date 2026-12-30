@@ -798,6 +798,25 @@
         <item>Based on battery saver</item>
     </string-array>
     <string name="settings_black_night_mode">Black night mode</string>
+    <string name="settings_file_list_text_scale_title">File font and text size</string>
+    <string name="file_text_scale_font_label">Font</string>
+    <string name="file_text_scale_hint">Pinch the sample below to change file text size.</string>
+    <string name="file_text_scale_sample_name">Example photo.jpg</string>
+    <string name="file_text_scale_sample_detail">Dec 30 · 2.4 MB</string>
+    <string name="file_text_scale_sample_gallery">Gallery filename.jpg</string>
+    <string name="file_text_scale_percent">%1$d%%</string>
+    <string name="file_text_scale_summary">%1$d%% · %2$s</string>
+    <string name="file_font_rounded">Nunito Rounded</string>
+    <string name="file_font_system">System Sans</string>
+    <string name="file_font_lato">Lato</string>
+    <string name="file_font_fira">Fira Sans</string>
+    <string name="file_font_source">Source Sans 3</string>
+    <string name="file_font_serif">System Serif</string>
+    <string name="file_font_mono">System Monospace</string>
+    <string name="settings_file_list_row_style_title">List style</string>
+    <string-array name="settings_file_list_row_style_entries">
+        <item>Plain</item><item>Lines</item><item>Gray bars</item>
+    </string-array>
     <string name="settings_file_list_animation_title">File list animation</string>
     <string name="settings_file_name_ellipsize_title">Display long file name</string>
     <string-array name="settings_file_name_ellipsize_entries">

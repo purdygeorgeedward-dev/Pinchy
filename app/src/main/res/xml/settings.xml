@@ -58,6 +58,19 @@
             android:entryValues="@array/pref_entry_values_folder_style"
             app:useSimpleSummaryProvider="true" />
 
+        <Preference
+            android:key="@string/pref_key_file_list_text_scale"
+            android:title="@string/settings_file_list_text_scale_title"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="@string/pref_key_file_list_row_style"
+            android:title="@string/settings_file_list_row_style_title"
+            android:defaultValue="@string/pref_default_value_file_list_row_style"
+            android:entries="@array/settings_file_list_row_style_entries"
+            android:entryValues="@array/pref_entry_values_file_list_row_style"
+            app:useSimpleSummaryProvider="true" />
+
         <SwitchPreferenceCompat
             android:key="@string/pref_key_file_list_animation"
             android:title="@string/settings_file_list_animation_title"

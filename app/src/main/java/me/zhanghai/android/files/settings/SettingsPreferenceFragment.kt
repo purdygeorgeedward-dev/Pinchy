@@ -7,6 +7,11 @@ package me.zhanghai.android.files.settings
 
 import android.os.Build
 import android.os.Bundle
+import androidx.preference.Preference
+import kotlin.math.roundToInt
+import me.zhanghai.android.files.filelist.FileGallerySizing
+import me.zhanghai.android.files.filelist.FileTextFont
+import me.zhanghai.android.files.util.valueCompat
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.theme.custom.CustomThemeHelper
 import me.zhanghai.android.files.theme.custom.ThemeColor
@@ -16,11 +21,22 @@ import me.zhanghai.android.files.ui.PreferenceFragmentCompat
 
 class SettingsPreferenceFragment : PreferenceFragmentCompat() {
     private lateinit var localePreference: LocalePreference
+    private lateinit var fileTextPreference: Preference
 
     override fun onCreatePreferencesFix(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.settings)
 
         localePreference = preferenceScreen.findPreference(getString(R.string.pref_key_locale))!!
+        fileTextPreference = preferenceScreen.findPreference(
+            getString(R.string.pref_key_file_list_text_scale)
+        )!!
+        fileTextPreference.setOnPreferenceClickListener {
+            if (childFragmentManager.findFragmentByTag(FileTextScaleDialogFragment.TAG) == null) {
+                FileTextScaleDialogFragment().show(childFragmentManager, FileTextScaleDialogFragment.TAG)
+            }
+            true
+        }
+        updateFileTextSummary()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             localePreference.setApplicationLocalesPre33 = { locales ->
                 val activity = requireActivity() as SettingsActivity
@@ -42,11 +58,19 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         //Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
         //Settings.NIGHT_MODE.observe(viewLifecycleOwner) { NightModeHelper.sync() }
         //Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
+        Settings.FILE_LIST_TEXT_SCALE.observe(viewLifecycleOwner) { updateFileTextSummary() }
+        Settings.FILE_LIST_FONT.observe(viewLifecycleOwner) { updateFileTextSummary() }
         Settings.BACKGROUND_COLOR.observe(viewLifecycleOwner, this::onBackgroundColorChanged)
         Settings.THEME_COLOR.observe(viewLifecycleOwner, this::onThemeColorChanged)
         Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner, this::onMaterialDesign3Changed)
         Settings.NIGHT_MODE.observe(viewLifecycleOwner, this::onNightModeChanged)
         Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner, this::onBlackNightModeChanged)
+    }
+
+    private fun updateFileTextSummary() {
+        val percent = (FileGallerySizing.textScale(Settings.FILE_LIST_TEXT_SCALE.valueCompat) * 100).roundToInt()
+        val font = FileTextFont.fromKey(Settings.FILE_LIST_FONT.valueCompat)
+        fileTextPreference.summary = getString(R.string.file_text_scale_summary, percent, getString(font.labelRes))
     }
 
     private fun onBackgroundColorChanged(backgroundColor: String) {

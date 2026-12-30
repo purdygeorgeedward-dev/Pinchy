@@ -122,6 +122,20 @@ class FileListAdapter(
             notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
         }
 
+    var textFont = FileTextFont.ROUNDED
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
+        }
+
+    var textScale = 1f
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
+        }
+
     // Pinchy: load thumbnails again at their new size after a zoom.
     fun reloadThumbnails() {
         notifyItemRangeChanged(0, itemCount, PAYLOAD_RELOAD)
@@ -271,6 +285,7 @@ class FileListAdapter(
                 isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
             }
         }
+        holder.applyTextScale(textScale, textFont)
         holder.applyZoom(zoom, gridCellDp, isDirectory)
         if (payloads.isNotEmpty() && PAYLOAD_RELOAD !in payloads) {
             return
@@ -533,6 +548,11 @@ class FileListAdapter(
         }
         private val gridMenu = if (thumbnailIconImage != null) ZoomView(menuButton) else null
         private val nameTextSize = nameText.textSize
+        private val descriptionTextSize = descriptionText?.textSize
+        private val nameTextStyle = nameText.typeface?.style ?: android.graphics.Typeface.NORMAL
+        private val descriptionTextStyle = descriptionText?.typeface?.style ?: android.graphics.Typeface.NORMAL
+        private var appliedTextFont: FileTextFont? = null
+        private var appliedTextScale = Float.NaN
         private val density = itemLayout.resources.displayMetrics.density
         private val folderAreaHeight = itemLayout.resources.getDimensionPixelSize(
             R.dimen.tight_list_folder_area_height
@@ -541,13 +561,26 @@ class FileListAdapter(
         private var appliedCell = Float.NaN
         private var appliedFolder = false
 
+        fun applyTextScale(scale: Float, font: FileTextFont) {
+            if (appliedTextScale == scale && appliedTextFont == font) return
+            if (appliedTextFont != font) {
+                nameText.typeface = font.typeface(nameText.context, nameTextStyle)
+                descriptionText?.let { it.typeface = font.typeface(it.context, descriptionTextStyle) }
+                appliedTextFont = font
+            }
+            appliedTextScale = scale
+            nameText.setTextSize(TypedValue.COMPLEX_UNIT_PX, nameTextSize * scale)
+            descriptionText?.let { text ->
+                text.setTextSize(TypedValue.COMPLEX_UNIT_PX, descriptionTextSize!! * scale)
+            }
+        }
+
         fun applyZoom(zoom: Float, gridCellDp: Float, isDirectory: Boolean) {
             if (thumbnailIconImage == null) {
                 if (appliedZoom == zoom && appliedFolder == isDirectory) return
                 appliedZoom = zoom
                 appliedFolder = isDirectory
-                // Enlarge the preview only. Android's normal text sizes and font scaling
-                // remain unchanged, so long filenames/metadata keep their horizontal space.
+                // Enlarge the preview only. Typography is handled by applyTextScale().
                 val listZoom = FileGallerySizing.clampListZoom(zoom)
                 iconViews.forEachIndexed { index, zoomView ->
                     // Only shorten folder rows. Media still need the 40dp thumbnail plus padding.
@@ -558,7 +591,7 @@ class FileListAdapter(
             if (appliedCell == gridCellDp) return
             appliedCell = gridCellDp
             // The preview is a square with match_parent width. Its measured cell width
-            // drives captions, gutters and inset controls together through the same policy.
+            // drives caption line count, gutters and inset controls, but never font size.
             val gutter = (FileGallerySizing.gutterDp(gridCellDp) * density).roundToInt()
             val previewFrame = thumbnailImage.parent as View
             previewFrame.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -575,8 +608,6 @@ class FileListAdapter(
             val lines = FileGallerySizing.captionLines(gridCellDp)
             nameText.minLines = lines
             nameText.maxLines = lines
-            nameText.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                nameTextSize * FileGallerySizing.captionScale(gridCellDp))
             val inset = (FileGallerySizing.iconInsetDp(gridCellDp) * density).roundToInt()
             thumbnailIconImage.setPadding(inset, inset, inset, inset)
             val overlay = FileGallerySizing.overlayScale(gridCellDp)

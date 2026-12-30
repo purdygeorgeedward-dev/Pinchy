@@ -280,6 +280,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 }
             }
         }
+        val rowDecoration = FileListRowDecoration {
+            viewModel.viewTypeLiveData.value == FileViewType.LIST
+        }
+        binding.recyclerView.addItemDecoration(rowDecoration)
+        Settings.FILE_LIST_ROW_STYLE.observe(viewLifecycleOwner) {
+            rowDecoration.style = it
+            binding.recyclerView.invalidate()
+        }
         val fastScroller = ThemedFastScroller.create(binding.recyclerView)
         binding.recyclerView.setOnApplyWindowInsetsListener(
             ScrollingViewOnApplyWindowInsetsListener(binding.recyclerView, fastScroller)
@@ -415,6 +423,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
         Settings.FILE_LIST_GRID_ZOOM.observe(viewLifecycleOwner) {
             if (viewModel.viewTypeLiveData.value == FileViewType.GRID) onZoomChanged(it)
+        }
+        Settings.FILE_LIST_TEXT_SCALE.observe(viewLifecycleOwner) {
+            adapter.textScale = FileGallerySizing.textScale(it)
+        }
+        Settings.FILE_LIST_FONT.observe(viewLifecycleOwner) {
+            adapter.textFont = FileTextFont.fromKey(it)
         }
         Settings.FOLDER_STYLE.observe(viewLifecycleOwner) { adapter.folderStyle = it }
         Settings.FILE_LIST_TWO_PANES.observe(viewLifecycleOwner) { onPanesChanged() }
