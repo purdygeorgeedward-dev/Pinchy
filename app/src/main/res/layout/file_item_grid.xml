@@ -18,11 +18,11 @@
     <me.zhanghai.android.files.ui.AspectRatioFrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/screen_edge_margin"
-        android:layout_marginEnd="@dimen/screen_edge_margin"
-        android:layout_marginTop="@dimen/screen_edge_margin"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginTop="6dp"
         android:duplicateParentState="true"
-        app:aspectRatio="1.78">
+        app:aspectRatio="1.0">
 
         <me.zhanghai.android.files.ui.DisabledAlphaImageView
             android:id="@+id/directoryThumbnailImage"
@@ -34,11 +34,12 @@
 
         <me.zhanghai.android.files.ui.DisabledAlphaImageView
             android:id="@+id/thumbnailIconImage"
-            android:layout_width="@dimen/large_icon_size"
-            android:layout_height="@dimen/large_icon_size"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="16dp"
             android:layout_gravity="center"
             android:duplicateParentState="true"
-            android:scaleType="centerCrop" />
+            android:scaleType="fitCenter" />
 
         <!--
           ~ Can't use ShapeableImageView stroke support due to
@@ -49,7 +50,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:duplicateParentState="true"
-            android:scaleType="centerCrop"
+            android:scaleType="fitCenter"
             app:shapeAppearance="?shapeAppearanceSmallComponent" />
 
         <View
@@ -58,29 +59,20 @@
             android:layout_height="match_parent"
             android:background="@drawable/file_item_grid_thumbnail_outline"
             android:duplicateParentState="true" />
-    </me.zhanghai.android.files.ui.AspectRatioFrameLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/single_line_list_item_height"
-        android:layout_marginBottom="@dimen/screen_edge_margin_minus_8dp"
-        android:duplicateParentState="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
         <FrameLayout
             android:id="@+id/iconLayout"
             android:layout_width="@dimen/touch_target_size"
             android:layout_height="@dimen/touch_target_size"
-            android:layout_marginStart="@dimen/screen_edge_margin_minus_12dp"
+            android:layout_gravity="start|bottom"
             android:duplicateParentState="true"
-            android:padding="@dimen/touch_target_large_icon_padding">
+            android:padding="4dp">
 
             <me.zhanghai.android.files.ui.DisabledAlphaImageView
                 android:id="@+id/iconImage"
                 android:layout_width="@dimen/icon_size"
                 android:layout_height="@dimen/icon_size"
                 android:layout_gravity="center"
+                android:visibility="gone"
                 android:duplicateParentState="true"
                 android:scaleType="centerCrop" />
 
@@ -111,31 +103,32 @@
                 android:src="@drawable/checkable_badge_18dp" />
         </FrameLayout>
 
-        <TextView
-            android:id="@+id/nameText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:duplicateParentState="true"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="2"
-            android:textAppearance="?textAppearanceListItemSecondary" />
-
-        <!--
-          ~ Cannot use android:duplicateParentState="true" because a button needs to have its own
-          ~ pressed state, etc. Necessary states will be duplicated manually in the adapter
-          ~ implementation.
-          -->
         <me.zhanghai.android.foregroundcompat.ForegroundImageButton
             android:id="@+id/menuButton"
             android:layout_width="@dimen/touch_target_size"
             android:layout_height="@dimen/touch_target_size"
-            android:layout_marginEnd="@dimen/screen_edge_margin_minus_12dp"
+            android:layout_gravity="top|end"
             android:padding="@dimen/touch_target_icon_padding"
             android:background="@null"
             android:foreground="@drawable/selectable_item_background_oval"
             android:src="@drawable/more_vertical_icon_white_24dp"
             app:tint="?colorControlNormal" />
-    </LinearLayout>
+    </me.zhanghai.android.files.ui.AspectRatioFrameLayout>
+
+    <!-- Full-width caption; neither the duplicate file-type icon nor menu steals label space. -->
+    <TextView
+        android:id="@+id/nameText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginTop="3dp"
+        android:layout_marginBottom="6dp"
+        android:duplicateParentState="true"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:minLines="2"
+        android:maxLines="2"
+        android:textAppearance="?textAppearanceListItemSecondary"
+        android:textSize="12sp" />
 </me.zhanghai.android.files.ui.CheckableForegroundLinearLayout>

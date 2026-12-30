@@ -288,7 +288,8 @@ class FileListAdapter(
         // val iconRes = file.mimeType.iconRes
         val iconRes = if (isDirectory) folderStyle.iconRes else file.mimeType.iconRes
         holder.iconImage.apply {
-            isVisible = true
+            // Grid already displays a large icon or thumbnail; only list needs this copy.
+            isVisible = holder.thumbnailIconImage == null
             setImageResource(iconRes)
         }
         holder.directoryThumbnailImage?.apply {
@@ -517,13 +518,13 @@ class FileListAdapter(
         // Pinchy: the normal sizes, taken before any zoom is applied.
         private val zoomViews = buildList {
             val icons = iconLayout as ViewGroup
-            add(ZoomView(icons))
-            icons.children.forEach { add(ZoomView(it)) }
             if (thumbnailIconImage != null) {
-                // Grid: the large icon and the row with the name.
-                add(ZoomView(thumbnailIconImage))
-                add(ZoomView(nameText.parent as View))
+                // Grid preview size follows the cell width; overlay buttons remain usable.
+                // The caption scales separately from the square preview.
+                add(ZoomView(nameText))
             } else {
+                add(ZoomView(icons))
+                icons.children.forEach { add(ZoomView(it)) }
                 // List: the row itself, and the two lines of text that overlap a little.
                 add(ZoomView(itemLayout))
                 add(ZoomView(nameText))
@@ -540,7 +541,8 @@ class FileListAdapter(
             }
             appliedZoom = zoom
             zoomViews.forEach { it.apply(zoom) }
-            nameText.setTextSize(TypedValue.COMPLEX_UNIT_PX, nameTextSize * zoom)
+            val nameZoom = if (thumbnailIconImage != null) zoom.coerceIn(0.85f, 1.25f) else zoom
+            nameText.setTextSize(TypedValue.COMPLEX_UNIT_PX, nameTextSize * nameZoom)
             descriptionText?.setTextSize(TypedValue.COMPLEX_UNIT_PX, descriptionTextSize!! * zoom)
         }
     }

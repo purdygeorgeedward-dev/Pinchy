@@ -35,9 +35,9 @@
     <dimen name="two_line_list_item_height">72dp</dimen>
     <!-- Pinchy: tight file list rows -->
     <!-- Supertight (Dec 29, 2026). Was 40dp, 4dp of padding and a 32dp thumbnail. -->
-    <dimen name="tight_list_icon_area_size">28dp</dimen>
+    <dimen name="tight_list_icon_area_size">42dp</dimen>
     <dimen name="tight_list_icon_area_padding">1dp</dimen>
-    <dimen name="tight_list_thumbnail_size">26dp</dimen>
+    <dimen name="tight_list_thumbnail_size">40dp</dimen>
     <dimen name="list_item_vertical_padding">16dp</dimen>
     <dimen name="horizontal_divider_height">1dp</dimen>
     <dimen name="small_icon_size">18dp</dimen>
