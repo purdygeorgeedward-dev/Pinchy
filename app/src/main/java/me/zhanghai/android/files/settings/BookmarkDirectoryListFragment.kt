@@ -106,7 +106,8 @@ class BookmarkDirectoryListFragment : Fragment(), BookmarkDirectoryListAdapter.L
 
     private fun onOpenPathResult(result: Path?) {
         result ?: return
-        BookmarkDirectories.add(BookmarkDirectory(null, result))
+        // BookmarkDirectories.add(BookmarkDirectory(null, result))
+        BookmarkDirectories.add(BookmarkDirectories.create(result, requireContext()))
     }
 
     override fun editBookmarkDirectory(bookmarkDirectory: BookmarkDirectory) {

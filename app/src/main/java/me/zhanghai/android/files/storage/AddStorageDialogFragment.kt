@@ -40,6 +40,9 @@ class AddStorageDialogFragment : AppCompatDialogFragment() {
 
     companion object {
         private val STORAGE_TYPES = listOfNotNull(
+            // Pinchy
+            R.string.storage_add_storage_github to
+                EditGitHubAccountActivity::class.createIntent(),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 R.string.storage_add_storage_android_data to
                     AddExternalStorageShortcutActivity ::class.createIntent().putArgs(

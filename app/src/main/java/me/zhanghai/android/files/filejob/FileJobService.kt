@@ -15,6 +15,10 @@ import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.provider.common.PosixFileModeBit
 import me.zhanghai.android.files.provider.common.PosixGroup
 import me.zhanghai.android.files.provider.common.PosixUser
+import me.zhanghai.android.files.provider.github.GitHubRepository
+import me.zhanghai.android.files.provider.github.gitHubRepository
+import me.zhanghai.android.files.provider.github.gitHubRepositoryPath
+import me.zhanghai.android.files.provider.github.isGitHubPath
 import me.zhanghai.android.files.util.ForegroundNotificationManager
 import me.zhanghai.android.files.util.WakeWifiLock
 import me.zhanghai.android.files.util.removeFirst
@@ -124,7 +128,38 @@ class FileJobService : Service() {
         }
 
         fun copy(sources: List<Path>, targetDirectory: Path, context: Context) {
+            // Pinchy: copying into a GitHub drive is one commit.
+            if (targetDirectory.isGitHubPath) {
+                pushIntoDrive(sources, targetDirectory, false, context)
+                return
+            }
             startJob(CopyFileJob(sources, targetDirectory), context)
+        }
+
+        // Pinchy
+        fun pushToGitHub(
+            sources: List<Path>,
+            repository: GitHubRepository,
+            folder: String,
+            message: String,
+            keepsOriginals: Boolean,
+            context: Context
+        ) {
+            startJob(
+                GitHubPushJob(sources, repository, folder, message, null, keepsOriginals), context
+            )
+        }
+
+        private fun pushIntoDrive(
+            sources: List<Path>,
+            targetDirectory: Path,
+            keepsOriginals: Boolean,
+            context: Context
+        ) {
+            pushToGitHub(
+                sources, targetDirectory.gitHubRepository, targetDirectory.gitHubRepositoryPath,
+                "Upload ${sources.size} item(s) from Pinchy", keepsOriginals, context
+            )
         }
 
         fun create(path: Path, createDirectory: Boolean, context: Context) {
@@ -136,6 +171,11 @@ class FileJobService : Service() {
         }
 
         fun move(sources: List<Path>, targetDirectory: Path, context: Context) {
+            // Pinchy: nothing is deleted from the phone after an upload.
+            if (targetDirectory.isGitHubPath) {
+                pushIntoDrive(sources, targetDirectory, true, context)
+                return
+            }
             startJob(MoveFileJob(sources, targetDirectory), context)
         }
 
@@ -156,6 +196,18 @@ class FileJobService : Service() {
         }
 
         fun save(source: Path, target: Path, context: Context) {
+            // Pinchy: saving into a GitHub drive is a commit.
+            if (target.isGitHubPath) {
+                val folder = target.gitHubRepositoryPath.substringBeforeLast('/', "")
+                val name = target.fileName.toString()
+                startJob(
+                    GitHubPushJob(
+                        listOf(source), target.gitHubRepository, folder,
+                        "Upload $name from Pinchy", name, false
+                    ), context
+                )
+                return
+            }
             startJob(SaveFileJob(source, target), context)
         }
 

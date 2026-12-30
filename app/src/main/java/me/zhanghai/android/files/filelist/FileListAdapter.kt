@@ -36,6 +36,7 @@ import me.zhanghai.android.files.file.iconRes
 import me.zhanghai.android.files.file.isApk
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.common.isEncrypted
+import me.zhanghai.android.files.provider.github.isGitHubPath
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.ui.AnimatedListAdapter
 import me.zhanghai.android.files.ui.CheckableForegroundLinearLayout
@@ -360,15 +361,27 @@ class FileListAdapter(
                 .formatShort(context)
             val size = attributes.fileSize.formatHumanReadable(context)
             val descriptionSeparator = context.getString(R.string.file_item_description_separator)
-            listOf(lastModificationTime, size).joinToString(descriptionSeparator)
+            // Pinchy: GitHub drives have no file dates, so only the size is shown.
+            // listOf(lastModificationTime, size).joinToString(descriptionSeparator)
+            if (path.isGitHubPath) {
+                size
+            } else {
+                listOf(lastModificationTime, size).joinToString(descriptionSeparator)
+            }
         }
         val isArchivePath = path.isArchivePath
         menu.findItem(R.id.action_copy)
             .setTitle(if (isArchivePath) R.string.file_item_action_extract else R.string.copy)
-        menu.findItem(R.id.action_delete).isVisible = !isReadOnly
-        menu.findItem(R.id.action_rename).isVisible = !isReadOnly
+        // Pinchy: a GitHub drive can't delete, move or rename yet.
+        // menu.findItem(R.id.action_delete).isVisible = !isReadOnly
+        // menu.findItem(R.id.action_rename).isVisible = !isReadOnly
+        val canChange = !isReadOnly && !path.isGitHubPath
+        menu.findItem(R.id.action_cut).isVisible = !hasPickOptions && canChange
+        menu.findItem(R.id.action_delete).isVisible = canChange
+        menu.findItem(R.id.action_rename).isVisible = canChange
         menu.findItem(R.id.action_extract).isVisible = file.isArchiveFile
-        menu.findItem(R.id.action_archive).isVisible = !isArchivePath
+        // menu.findItem(R.id.action_archive).isVisible = !isArchivePath
+        menu.findItem(R.id.action_archive).isVisible = !isArchivePath && !path.isGitHubPath
         menu.findItem(R.id.action_add_bookmark).isVisible = isDirectory
         holder.popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {

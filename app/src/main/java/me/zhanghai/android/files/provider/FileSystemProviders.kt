@@ -15,6 +15,7 @@ import me.zhanghai.android.files.provider.document.DocumentFileSystemProvider
 import me.zhanghai.android.files.provider.ftp.FtpFileSystemProvider
 import me.zhanghai.android.files.provider.ftp.FtpesFileSystemProvider
 import me.zhanghai.android.files.provider.ftp.FtpsFileSystemProvider
+import me.zhanghai.android.files.provider.github.GitHubFileSystemProvider
 import me.zhanghai.android.files.provider.linux.LinuxFileSystemProvider
 import me.zhanghai.android.files.provider.root.isRunningAsRoot
 import me.zhanghai.android.files.provider.sftp.SftpFileSystemProvider
@@ -42,6 +43,8 @@ object FileSystemProviders {
             FileSystemProvider.installProvider(FtpFileSystemProvider)
             FileSystemProvider.installProvider(FtpsFileSystemProvider)
             FileSystemProvider.installProvider(FtpesFileSystemProvider)
+            // Pinchy
+            FileSystemProvider.installProvider(GitHubFileSystemProvider)
             FileSystemProvider.installProvider(SftpFileSystemProvider)
             FileSystemProvider.installProvider(SmbFileSystemProvider)
             FileSystemProvider.installProvider(WebDavFileSystemProvider)

@@ -28,6 +28,8 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 
 ## Already in the fork (read in the code, not tried on a phone)
 
+- GitHub drives and Push to GitHub (added Dec 30, `provider/github/`, `storage/GitHub*`, `storage/EditGitHub*`). User guide: [GITHUB.md](GITHUB.md). Not tried on a phone.
+- Bookmarks of folders, shown in the side menu (upstream). Since Dec 30 the top of a drive takes the drive's name (`navigation/BookmarkDirectories.kt`).
 - List and grid views (`filelist/FileViewType.kt`), with thumbnails.
 - "New window" opens a second copy as its own task. It does not place the two side by side.
 - FTP server (`ftpserver/`) and FTP, FTPS, FTPES client (`provider/ftp/`), plus SFTP, SMB and WebDAV.
@@ -76,6 +78,28 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Each folder style in list and grid, light and dark.
 - Gradient background and rounded font: file list, Settings, dialogs, selection bar, side drawer, both boxes. Light theme and black theme should look as before apart from the font.
 
+## Owner requests, Dec 30, 2026 (GitHub)
+
+"Ok. Add that." (to a Push to GitHub button), "Could it map out all my projects on GitHub so I can upload to them like drives?", "I will need updated documentation for the release.", "It would also be nice to have a location bookmarking tool in Pinchy so any storage location could be pinned.", "Can we have a new build?"
+
+How it is built:
+
+- `provider/github/client/` has no Android code: `GitHubApi` (REST over OkHttp) and `GitHubUploader` (one commit through the Git data API; skips unchanged files, keeps the executable bit, never forces a branch).
+- `provider/github/` is a file system provider (`github://owner:repo:branch@github.com/path`). One drive per repository (`storage/GitHubDrive.kt`). The token is in `GitHubAccount` (Android Keystore), never in the drive objects.
+- Copy, move and save-as into a drive are turned into one `GitHubPushJob` in `FileJobService`.
+- Delete, move and rename on GitHub are refused.
+- `client/` was tested on Dec 30 on the build computer against a small local stand-in for GitHub backed by real Git (34 checks passed). The Android parts have only the compiler check, and nothing was tried against github.com or on a phone.
+
+## To test GitHub on the phone
+
+- Make a token, connect, check the drives match your repositories.
+- Browse a repository; copy one file to the phone and open it.
+- Push one file to a test repository, then the same file again (should say nothing to push), then changed (should ask to replace).
+- Push a folder with subfolders into a new folder.
+- Paste into a drive; cut and paste into a drive (original stays).
+- Change a drive's branch. Turn off data and push (should offer Retry).
+- Bookmark a repository folder and the top of phone storage.
+
 ## Notes for later batches
 
 - Batch 2: Android 12L and later can open a second window beside the first with `FLAG_ACTIVITY_LAUNCH_ADJACENT` plus `FLAG_ACTIVITY_NEW_TASK` ([Android multi-window](https://developer.android.com/develop/ui/views/layout/support-multi-window-mode)), but the phone decides the arrangement. An in-app split lets the user choose side by side or stacked.
@@ -89,6 +113,7 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - `applicationId` is the placeholder `app.pinchy.files`. It cannot change after the first Play upload. The code namespace is still `me.zhanghai.android.files`.
 - About screen links, privacy policy, translations, shortcut icons and the TV banner still come from Material Files.
 - App icon: the dancing crab, `art/pinchy-crab-dancing.svg` (the owner's first crab, `art/pinchy-mascot.png`, is kept). `art/generate-pinchy-icons.py` makes every size. White backdrop (`launcher_icon_background`).
+- GitHub sign-in by personal access token is fine for testing. Before a public release, consider GitHub's OAuth device flow so nobody has to make a token by hand.
 - Each GitHub debug build is signed with that runner's own key, so a newer build may need the old one uninstalled. A stable signing key is not set up.
 
 ## Push log
@@ -108,3 +133,4 @@ Upstream base: commit `93c3339` on `master` (version 1.7.5).
 - Dec 29, 2026: owner said "Build". First alpha.3 run failed to compile (`PinchyViewInflater.createAutoCompleteTextView` needs a nullable `AttributeSet?`); fixed and pushed to `build/0.1.0-alpha.3` again.
 - Dec 29, 2026: second alpha.3 run failed to link resources (`android:textColorListItem` is not public); commented out and pushed to `build/0.1.0-alpha.3` again.
 - Dec 29, 2026: build 0.1.0-alpha.3 passed ([run](https://github.com/purdygeorgeedward-dev/Pinchy/actions/runs/52579748895), commit `20951fd`). Pushed `release-0.1.0-alpha.3` at that commit. Release to post: tag `v0.1.0-alpha.3`. APK artifact expires Jan 8, 2027. Not tried on a phone.
+- Dec 30, 2026: GitHub drives, Push to GitHub, drive-named bookmarks, docs. Version 0.1.0-alpha.4 (code 44). Work branch is now `claude/project-thread-7kh93q` (continues `claude/project-thread-miqkfe`). Owner asked for a build.

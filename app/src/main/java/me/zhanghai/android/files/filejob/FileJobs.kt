@@ -96,6 +96,10 @@ import me.zhanghai.android.files.util.putArgs
 import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.toEnumSet
 import me.zhanghai.android.files.util.withChooser
+import me.zhanghai.android.files.provider.github.GitHubFiles
+import me.zhanghai.android.files.provider.github.GitHubRepository
+import me.zhanghai.android.files.provider.github.client.GitHubUploader
+import me.zhanghai.android.files.provider.common.newInputStream
 
 fun FileJob.getString(@StringRes stringRes: Int): String {
     return service.getString(stringRes)
@@ -1063,6 +1067,160 @@ private fun FileJob.postDeleteNotification(transferInfo: TransferInfo, currentPa
         transferInfo, currentPath, R.string.file_job_delete_notification_title_one_format,
         R.plurals.file_job_delete_notification_title_multiple_format
     )
+}
+
+/** Pinchy: uploads files and folders to one GitHub branch as one commit. */
+class GitHubPushJob(
+    private val sources: List<Path>,
+    private val repository: GitHubRepository,
+    private val folder: String,
+    private val message: String,
+    private val targetName: String?,
+    private val keepsOriginals: Boolean
+) : FileJob() {
+    private var lastNotificationTimeMillis = 0L
+
+    @Throws(IOException::class)
+    override fun run() {
+        var retry: Boolean
+        do {
+            retry = false
+            try {
+                push()
+            } catch (e: InterruptedIOException) {
+                throw e
+            } catch (e: IOException) {
+                e.printStackTrace()
+                val result = showErrorDialog(
+                    getString(R.string.github_push_error_title), e.message ?: e.toString(), null,
+                    false, getString(R.string.retry), getString(android.R.string.cancel), null
+                )
+                when (result.action) {
+                    FileJobErrorAction.POSITIVE -> retry = true
+                    FileJobErrorAction.NEGATIVE, FileJobErrorAction.CANCELED ->
+                        throw InterruptedIOException()
+                    else -> throw AssertionError(result.action)
+                }
+            }
+        } while (retry)
+    }
+
+    @Throws(IOException::class)
+    private fun push() {
+        val repositoryName = "${repository.owner}/${repository.name} (${repository.branch})"
+        postProgress(repositoryName, null, 0, 0, true)
+        val files = mutableListOf<GitHubUploader.Source>()
+        var skippedCount = 0
+        for (source in sources) {
+            skippedCount += collect(source, files)
+        }
+        val result = try {
+            GitHubUploader(GitHubFiles.api()).upload(
+                repository.owner, repository.name, repository.branch, files, message,
+                object : GitHubUploader.Listener {
+                    override fun onPreparing(done: Int, total: Int, path: String) {
+                        postProgress(repositoryName, path, total, done, false)
+                    }
+
+                    override fun onUploading(done: Int, total: Int, path: String) {
+                        postProgress(repositoryName, path, total, done, false)
+                    }
+
+                    override fun confirmReplace(paths: List<String>): Boolean =
+                        this@GitHubPushJob.confirmReplace(paths)
+                }
+            )
+        } finally {
+            GitHubFiles.onChanged(repository)
+        }
+        var text = if (result.commitSha != null) {
+            getString(
+                R.string.github_push_success_format, repositoryName, result.uploadedCount
+            )
+        } else {
+            getString(R.string.github_push_nothing_format, repositoryName)
+        }
+        if (skippedCount > 0) {
+            text += "\n" + getString(R.string.github_push_skipped_format, skippedCount)
+        }
+        if (keepsOriginals) {
+            text += "\n" + getString(R.string.github_push_originals_kept)
+        }
+        showToast(text, Toast.LENGTH_LONG)
+    }
+
+    /** Adds the files under [source] and returns how many entries had to be left out. */
+    @Throws(IOException::class)
+    private fun collect(source: Path, files: MutableList<GitHubUploader.Source>): Int {
+        // The root of a drive has no name, so its content goes straight into the folder.
+        val sourceName = targetName ?: if (source.isArchivePath) {
+            getTargetFileName(source).toString()
+        } else {
+            source.fileName?.toString().orEmpty()
+        }
+        val prefix = listOf(folder, sourceName).filter { it.isNotEmpty() }.joinToString("/")
+        var skippedCount = 0
+        Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
+            @Throws(IOException::class)
+            override fun preVisitDirectory(
+                directory: Path,
+                attributes: BasicFileAttributes
+            ): FileVisitResult {
+                throwIfInterrupted()
+                // Another repository's own Git data is never uploaded.
+                return if (directory.fileName?.toString() == ".git") {
+                    FileVisitResult.SKIP_SUBTREE
+                } else {
+                    FileVisitResult.CONTINUE
+                }
+            }
+
+            @Throws(IOException::class)
+            override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
+                throwIfInterrupted()
+                if (!attributes.isRegularFile) {
+                    ++skippedCount
+                    return FileVisitResult.CONTINUE
+                }
+                val relative = if (file == source) "" else source.relativize(file).toString()
+                val path = listOf(prefix, relative).filter { it.isNotEmpty() }.joinToString("/")
+                files.add(GitHubUploader.Source(path, attributes.size()) { file.newInputStream() })
+                return FileVisitResult.CONTINUE
+            }
+        })
+        return skippedCount
+    }
+
+    private fun confirmReplace(paths: List<String>): Boolean {
+        var list = paths.take(8).joinToString("\n")
+        if (paths.size > 8) {
+            list += "\n" + getString(R.string.github_push_replace_more_format, paths.size - 8)
+        }
+        val result = showErrorDialog(
+            getString(R.string.github_push_replace_title),
+            getString(R.string.github_push_replace_message_format, list), null, false,
+            getString(R.string.github_push_replace_action), getString(android.R.string.cancel), null
+        )
+        return result.action == FileJobErrorAction.POSITIVE
+    }
+
+    private fun postProgress(
+        repositoryName: String,
+        path: String?,
+        max: Int,
+        progress: Int,
+        force: Boolean
+    ) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastNotificationTimeMillis < NOTIFICATION_INTERVAL_MILLIS) {
+            return
+        }
+        lastNotificationTimeMillis = now
+        postNotification(
+            getString(R.string.github_push_notification_title_format, repositoryName), path, null,
+            null, max, progress, max == 0, true
+        )
+    }
 }
 
 class MoveFileJob(private val sources: List<Path>, private val targetDirectory: Path) : FileJob() {

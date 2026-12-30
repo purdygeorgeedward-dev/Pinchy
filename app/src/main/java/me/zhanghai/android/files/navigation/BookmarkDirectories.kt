@@ -5,11 +5,20 @@
 
 package me.zhanghai.android.files.navigation
 
+import android.content.Context
+import java8.nio.file.Path
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.util.removeFirst
 import me.zhanghai.android.files.util.valueCompat
 
 object BookmarkDirectories {
+    /**
+     * Pinchy: a new bookmark. The top of a drive is named after the drive, because its folder name is
+     * only "/" or "0".
+     */
+    fun create(path: Path, context: Context): BookmarkDirectory =
+        BookmarkDirectory(NavigationRootMapLiveData.valueCompat[path]?.getName(context), path)
+
     fun add(bookmarkDirectory: BookmarkDirectory) {
         val bookmarkDirectories = Settings.BOOKMARK_DIRECTORIES.valueCompat.toMutableList()
             .apply { add(bookmarkDirectory) }

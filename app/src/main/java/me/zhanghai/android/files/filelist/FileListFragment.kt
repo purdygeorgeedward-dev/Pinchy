@@ -76,7 +76,6 @@ import me.zhanghai.android.files.filelist.FileSortOptions.By
 import me.zhanghai.android.files.filelist.FileSortOptions.Order
 import me.zhanghai.android.files.fileproperties.FilePropertiesDialogFragment
 import me.zhanghai.android.files.navigation.BookmarkDirectories
-import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.NavigationFragment
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
 import me.zhanghai.android.files.provider.archive.createArchiveRootPath
@@ -134,6 +133,12 @@ import me.zhanghai.android.files.util.valueCompat
 import me.zhanghai.android.files.util.viewModels
 import me.zhanghai.android.files.util.withChooser
 import me.zhanghai.android.files.viewer.image.ImageViewerActivity
+import me.zhanghai.android.files.provider.github.GitHubAccount
+import me.zhanghai.android.files.provider.github.GitHubRepository
+import me.zhanghai.android.files.provider.github.gitHubRepository
+import me.zhanghai.android.files.provider.github.gitHubRepositoryPath
+import me.zhanghai.android.files.provider.github.isGitHubPath
+import me.zhanghai.android.files.storage.EditGitHubAccountActivity
 
 class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.Listener,
     ConfirmReplaceFileDialogFragment.Listener, OpenApkDialogFragment.Listener,
@@ -144,7 +149,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     ShowRequestNotificationPermissionRationaleDialogFragment.Listener,
     ShowRequestNotificationPermissionInSettingsRationaleDialogFragment.Listener,
     ShowRequestStoragePermissionRationaleDialogFragment.Listener,
-    ShowRequestStoragePermissionInSettingsRationaleDialogFragment.Listener {
+    ShowRequestStoragePermissionInSettingsRationaleDialogFragment.Listener,
+    GitHubPushDialogFragment.Listener {
     private val requestAllFilesAccessLauncher = registerForActivityResult(
         RequestAllFilesAccessContract(), this::onRequestAllFilesAccessResult
     )
@@ -1041,7 +1047,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             overlayActionMode.setMenuResource(R.menu.file_list_select)
             val menu = overlayActionMode.menu
             val isAnyFileReadOnly = files.any { it.path.fileSystem.isReadOnly }
-            menu.findItem(R.id.action_cut).isVisible = !isAnyFileReadOnly
+            // Pinchy: a GitHub drive can't delete or move yet.
+            val isAnyFileOnGitHub = files.any { it.path.isGitHubPath }
+            // menu.findItem(R.id.action_cut).isVisible = !isAnyFileReadOnly
+            menu.findItem(R.id.action_cut).isVisible = !isAnyFileReadOnly && !isAnyFileOnGitHub
             val areAllFilesArchivePaths = files.all { it.path.isArchivePath }
             menu.findItem(R.id.action_copy)
                 .setIcon(
@@ -1058,11 +1067,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                         R.string.copy
                     }
                 )
-            menu.findItem(R.id.action_delete).isVisible = !isAnyFileReadOnly
+            // menu.findItem(R.id.action_delete).isVisible = !isAnyFileReadOnly
+            menu.findItem(R.id.action_delete).isVisible = !isAnyFileReadOnly && !isAnyFileOnGitHub
             val areAllFilesArchiveFiles = files.all { it.isArchiveFile }
             menu.findItem(R.id.action_extract).isVisible = areAllFilesArchiveFiles
             val isCurrentPathReadOnly = viewModel.currentPath.fileSystem.isReadOnly
-            menu.findItem(R.id.action_archive).isVisible = !isCurrentPathReadOnly
+            // menu.findItem(R.id.action_archive).isVisible = !isCurrentPathReadOnly
+            menu.findItem(R.id.action_archive).isVisible =
+                !isCurrentPathReadOnly && !viewModel.currentPath.isGitHubPath
         }
         if (!overlayActionMode.isActive) {
             binding.appBarLayout.setExpanded(true)
@@ -1118,6 +1130,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
             R.id.action_select_all -> {
                 selectAllFiles()
+                true
+            }
+            // Pinchy
+            R.id.action_push_to_github -> {
+                showGitHubPushDialog(viewModel.selectedFiles)
                 true
             }
             else -> false
@@ -1333,8 +1350,45 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
     }
 
+    private fun showGitHubPushDialog(files: FileItemSet) {
+        if (!GitHubAccount.isConnected) {
+            startActivitySafe(EditGitHubAccountActivity::class.createIntent())
+            return
+        }
+        GitHubPushDialogFragment.show(
+            fileItemSetOf(*files.toTypedArray()), null, "", false, false, this
+        )
+    }
+
+    override fun pushToGitHub(
+        files: FileItemSet,
+        repository: GitHubRepository,
+        folder: String,
+        message: String,
+        isFromPaste: Boolean,
+        isMove: Boolean
+    ) {
+        FileJobService.pushToGitHub(
+            makePathListForJob(files), repository, folder, message, isMove, requireContext()
+        )
+        if (isFromPaste) {
+            viewModel.clearPasteState()
+        } else {
+            viewModel.selectFiles(files, false)
+        }
+    }
+
     private fun pasteFiles(targetDirectory: Path) {
         val pasteState = viewModel.pasteState
+        // Pinchy: pasting into a GitHub drive asks for the commit message first.
+        if (targetDirectory.isGitHubPath && GitHubAccount.isConnected) {
+            GitHubPushDialogFragment.show(
+                fileItemSetOf(*pasteState.files.toTypedArray()),
+                targetDirectory.gitHubRepository, targetDirectory.gitHubRepositoryPath, true,
+                !pasteState.copy, this
+            )
+            return
+        }
         if (viewModel.pasteState.copy) {
             FileJobService.copy(
                 makePathListForJob(pasteState.files), targetDirectory, requireContext()
@@ -1548,7 +1602,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun addBookmark(path: Path) {
-        BookmarkDirectories.add(BookmarkDirectory(null, path))
+        // BookmarkDirectories.add(BookmarkDirectory(null, path))
+        BookmarkDirectories.add(BookmarkDirectories.create(path, requireContext()))
         showToast(R.string.file_add_bookmark_success)
     }
 
