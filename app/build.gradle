@@ -43,9 +43,11 @@ android {
         // Pinchy: its own version name. The code keeps counting up from upstream's, because a lower
         // one would run upstream's upgrade steps (app/AppUpgrader.kt).
         // versionCode 43
-        versionCode 44
+        // versionCode 44
+        versionCode 45
         // versionName '0.1.0-alpha.3'
-        versionName '0.1.0-alpha.4'
+        // versionName '0.1.0-alpha.4'
+        versionName '0.1.0-alpha.5'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'

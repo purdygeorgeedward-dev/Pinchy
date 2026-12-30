@@ -135,3 +135,15 @@ How it is built:
 - Dec 29, 2026: build 0.1.0-alpha.3 passed ([run](https://github.com/purdygeorgeedward-dev/Pinchy/actions/runs/52579748895), commit `20951fd`). Pushed `release-0.1.0-alpha.3` at that commit. Release to post: tag `v0.1.0-alpha.3`. APK artifact expires Jan 8, 2027. Not tried on a phone.
 - Dec 30, 2026: GitHub drives, Push to GitHub, drive-named bookmarks, docs. Version 0.1.0-alpha.4 (code 44). Work branch is now `claude/project-thread-7kh93q` (continues `claude/project-thread-miqkfe`). Owner asked for a build.
 - Dec 30, 2026: build 0.1.0-alpha.4 passed on the first run ([run](https://github.com/purdygeorgeedward-dev/Pinchy/actions/runs/52750918017), commit `0e215f4`). Pushed `release-0.1.0-alpha.4` at that commit. Release to post: tag `v0.1.0-alpha.4`, notes in `docs/releases/v0.1.0-alpha.4.md`. APK artifact expires Jan 9, 2027. Not tried on a phone.
+
+
+## Dec 30, 2026 — Alpha 4 owner visual review (Alpha 5 changes)
+- Keep the cumulative Alpha 4 build plus its latest handoff note; no file operations, GitHub drives, pane handling or supplied artwork changed.
+- File list: restore non-overlapping name and metadata margins, expand thumbnail area from 28dp to 42dp and actual thumbnail from 26dp to 40dp. Preserve list font size and pinch zoom.
+- Grid: real square 1:1 previews, 6dp edges with consistent gutters, original asset aspect ratio, full-width two-line caption at 12sp, restrained caption zoom. Large generic icons fill their tile. Duplicate type icons stay hidden in grid only; check and file badges and per-file overflow remain on the preview, not beside the name. Verify portrait, split-pane landscape, image/folder/APK/audio rows, pinch zoom, selection, overflow and scrolling on the phone.
+- Folder style chooser displays the existing icon for every option beside its name, preserves persisted values/model order and does not redraw icons.
+- Background color: original gradient default, theme default, gray/blue/mauve/green/sand solid choices with paired light and dark colors. Existing night mode and black-night override remain. Non-fullscreen and immersive viewer backgrounds are untouched.
+- Menus: cut outer vertical padding from 8dp to 4dp, standard small-menu item height 48dp. Preserve touch targets and actions.
+- Owner authorized the Alpha 5 build. Android compile and device checks pending at the time of this push. No release published. Visual and interaction checks on device remain essential.
+
+- Dec 30, 2026: Owner requested build after gallery/settings changes. Alpha 5 (code 45) branch build/0.1.0-alpha.5; cumulative development parent 72b84c097f86f823d12592d129bccf6cb7ebcb35.
