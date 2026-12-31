@@ -285,7 +285,7 @@ class FileListAdapter(
                 isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
             }
         }
-        holder.applyTextScale(textScale, textFont)
+        holder.applyTextScale(textScale, textFont, zoom, gridCellDp)
         holder.applyZoom(zoom, gridCellDp, isDirectory)
         if (payloads.isNotEmpty() && PAYLOAD_RELOAD !in payloads) {
             return
@@ -561,7 +561,12 @@ class FileListAdapter(
         private var appliedCell = Float.NaN
         private var appliedFolder = false
 
-        fun applyTextScale(scale: Float, font: FileTextFont) {
+        fun applyTextScale(userScale: Float, font: FileTextFont, zoom: Float, cell: Float) {
+            val scale = userScale * if (thumbnailIconImage == null) {
+                targetScale(40f * FileGallerySizing.clampListZoom(zoom), listTargets)
+            } else {
+                targetScale(cell - 2f * FileGallerySizing.gutterDp(cell), gridTargets)
+            }
             if (appliedTextScale == scale && appliedTextFont == font) return
             if (appliedTextFont != font) {
                 nameText.typeface = font.typeface(nameText.context, nameTextStyle)
@@ -591,7 +596,7 @@ class FileListAdapter(
             if (appliedCell == gridCellDp) return
             appliedCell = gridCellDp
             // The preview is a square with match_parent width. Its measured cell width
-            // drives caption line count, gutters and inset controls, but never font size.
+            // drives caption line count, gutters and inset controls and text size.
             val gutter = (FileGallerySizing.gutterDp(gridCellDp) * density).roundToInt()
             val previewFrame = thumbnailImage.parent as View
             previewFrame.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -662,4 +667,18 @@ class FileListAdapter(
         fun createShortcut(file: FileItem)
         fun showPropertiesDialog(file: FileItem)
     }
+}
+
+private val listTargets = floatArrayOf(24f, .92f, 40f, 1f, 64f, 1.125f, 96f, 1.25f, 160f, 1.5f)
+private val gridTargets = floatArrayOf(64f, .92f, 96f, 1f, 144f, 1.167f, 208f, 1.333f, 320f, 1.5f)
+
+private fun targetScale(width: Float, targets: FloatArray): Float {
+    if (width <= targets[0]) return targets[1]
+    for (i in 2 until targets.size step 2) {
+        if (width <= targets[i]) {
+            val t = (width - targets[i - 2]) / (targets[i] - targets[i - 2])
+            return targets[i - 1] + t * (targets[i + 1] - targets[i - 1])
+        }
+    }
+    return targets.last()
 }

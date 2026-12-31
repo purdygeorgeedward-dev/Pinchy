@@ -1079,10 +1079,27 @@ class GitHubPushJob(
     private val targetName: String?,
     private val keepsOriginals: Boolean
 ) : FileJob() {
+    private val destination = "${repository.owner}/${repository.name} (${repository.branch})"
+    private var publishing = false
+
+    fun queued() = GitHubPushProgress.update(id, "$destination\nPreparing push…")
+
     private var lastNotificationTimeMillis = 0L
 
     @Throws(IOException::class)
     override fun run() {
+        try {
+            runWithRetry()
+        } catch (e: InterruptedIOException) {
+            GitHubPushProgress.update(id, "$destination\nPush stopped · Check branch before retrying", finished = true)
+            throw e
+        } catch (e: Exception) {
+            GitHubPushProgress.update(id, "$destination\nPush failed · ${e.message}", finished = true)
+            throw e
+        }
+    }
+
+    private fun runWithRetry() {
         var retry: Boolean
         do {
             retry = false
@@ -1091,6 +1108,7 @@ class GitHubPushJob(
             } catch (e: InterruptedIOException) {
                 throw e
             } catch (e: IOException) {
+                GitHubPushProgress.update(id, "$destination\nPush failed · Waiting for retry", cancellable = false)
                 e.printStackTrace()
                 val result = showErrorDialog(
                     getString(R.string.github_push_error_title), e.message ?: e.toString(), null,
@@ -1109,12 +1127,16 @@ class GitHubPushJob(
     @Throws(IOException::class)
     private fun push() {
         val repositoryName = "${repository.owner}/${repository.name} (${repository.branch})"
-        postProgress(repositoryName, null, 0, 0, true)
+        publishing = false
+        postProgress(repositoryName, "Scanning files…", 0, 0, true)
         val files = mutableListOf<GitHubUploader.Source>()
         var skippedCount = 0
         for (source in sources) {
             skippedCount += collect(source, files)
         }
+        var started = 0L
+        var lastTick = 0L
+        var bytePercent = 0
         var batchNumber = 0
         var batchCount = 0
         var batchFileCount = 0
@@ -1132,6 +1154,7 @@ class GitHubPushJob(
             currentPath = path
             currentTotal = total
             currentDone = done
+            GitHubPushProgress.update(id, "$repositoryName\n${batchStatus(path)}", if (batchCount > 0) bytePercent else done * 100 / total)
             postProgress(repositoryName, batchStatus(path), total, done, false)
         }
         val result = try {
@@ -1148,25 +1171,53 @@ class GitHubPushJob(
             GitHubUploader(api).upload(
                 repository.owner, repository.name, repository.branch, files, message,
                 object : GitHubUploader.Listener {
+                    override fun onStage(label: String, publishing: Boolean) {
+                        this@GitHubPushJob.publishing = publishing
+                        currentPath = label
+                        currentTotal = 0
+                        currentDone = 0
+                        postProgress(repositoryName, batchStatus(label), 0, 0, true)
+                    }
+
+                    override fun onBytes(sent: Long, total: Long) {
+                        if (total <= 0 || started == 0L) return
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastTick < 200 && sent < total) return
+                        lastTick = now
+                        val elapsed = now - started
+                        val rate = sent * 1000 / elapsed.coerceAtLeast(1)
+                        val estimate = if (elapsed >= 1500 && rate > 0 && sent < total) {
+                            val speed = android.text.format.Formatter.formatShortFileSize(service, rate)
+                            val seconds = (total - sent + rate - 1) / rate
+                            " · ~$speed/s · ~${seconds}s left"
+                        } else ""
+                        val percent = (sent * 100 / total).toInt().coerceIn(bytePercent, 100)
+                        bytePercent = percent
+                        GitHubPushProgress.update(id,
+                            "$repositoryName\n${batchStatus(null)} · $percent%$estimate\n$currentPath",
+                            percent)
+                    }
+
                     override fun onPreparing(done: Int, total: Int, path: String) {
                         batchNumber = 0
                         batchCount = 0
                         batchFileCount = 0
-                        progress(done, total, path)
+                        progress(done, total, "Checking ${done + 1}/$total · $path")
                     }
 
                     override fun onBatch(batch: Int, batches: Int, done: Int, total: Int) {
+                        if (done == 0) started = android.os.SystemClock.elapsedRealtime()
                         batchNumber = batch
                         batchCount = batches
                         batchFileCount = GitHubRequestPacer.batchFileCount(total, done)
                         currentTotal = total
                         currentDone = done
                         currentPath = null
-                        postProgress(repositoryName, batchStatus(null), total, done, true)
+                        postProgress(repositoryName, batchStatus(null), 100, bytePercent, true)
                     }
 
                     override fun onUploading(done: Int, total: Int, path: String) {
-                        progress(done, total, path)
+                        progress(done, total, "Uploading ${done + 1}/$total · $path")
                     }
 
                     override fun confirmReplace(paths: List<String>): Boolean =
@@ -1189,6 +1240,8 @@ class GitHubPushJob(
         if (keepsOriginals) {
             text += "\n" + getString(R.string.github_push_originals_kept)
         }
+        result.commitSha?.let { text += "\nCommit ${it.take(8)}" }
+        GitHubPushProgress.update(id, text, 100, finished = true)
         showToast(text, Toast.LENGTH_LONG)
     }
 
@@ -1258,6 +1311,8 @@ class GitHubPushJob(
         if (!force && now - lastNotificationTimeMillis < NOTIFICATION_INTERVAL_MILLIS) {
             return
         }
+        if (force) GitHubPushProgress.update(id, "$repositoryName\n${path.orEmpty()}",
+            if (max > 0) progress * 100 / max else null, cancellable = !publishing)
         lastNotificationTimeMillis = now
         postNotification(
             getString(R.string.github_push_notification_title_format, repositoryName), path, null,

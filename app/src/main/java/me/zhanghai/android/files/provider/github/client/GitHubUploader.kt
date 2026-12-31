@@ -32,6 +32,8 @@ class GitHubUploader(private val api: GitHubApi) {
     )
 
     interface Listener {
+        fun onStage(label: String, publishing: Boolean = false) {}
+        fun onBytes(sent: Long, total: Long) {}
         fun onPreparing(done: Int, total: Int, path: String) {}
 
         fun onUploading(done: Int, total: Int, path: String) {}
@@ -60,6 +62,7 @@ class GitHubUploader(private val api: GitHubApi) {
         listener: Listener = object : Listener {}
     ): Result {
         validate(sources)
+        listener.onStage("Checking branch…")
         var head = api.getBranchHead(owner, repo, branch)
         var remaining = sources
         var firstCount = 0
@@ -67,6 +70,8 @@ class GitHubUploader(private val api: GitHubApi) {
         if (head == null) {
             // An empty repository: its first file has to be committed on its own.
             val first = sources.first()
+            checkInterrupted()
+            listener.onStage("Committing first file · ${first.path}", true)
             api.createFirstFile(owner, repo, first.path, message, first.size, first.open)
             firstCount = 1
             remaining = sources.drop(1)
@@ -83,6 +88,7 @@ class GitHubUploader(private val api: GitHubApi) {
         var attempt = 0
         while (true) {
             var currentHead: String = head!!
+            listener.onStage("Checking repository…")
             val rootTree = api.getCommitTree(owner, repo, currentHead)
             val changes = mutableListOf<Change>()
             var unchangedCount = 0
@@ -122,6 +128,8 @@ class GitHubUploader(private val api: GitHubApi) {
             val batch = mutableListOf<GitHubApi.NewEntry>()
             var batchSize = 0
             val batches = GitHubRequestPacer.batches(changes.size)
+            val totalBytes = changes.sumOf { it.source.size }
+            var sent = 0L
             for ((index, change) in changes.withIndex()) {
                 checkInterrupted()
                 if (index % GitHubRequestPacer.FILES_PER_BATCH == 0) {
@@ -136,8 +144,21 @@ class GitHubUploader(private val api: GitHubApi) {
                 } else {
                     if (change.sha !in uploadedBlobs) {
                         val sha = api.createBlob(
-                            owner, repo, change.source.size, change.source.open
-                        )
+                            owner, repo, change.source.size
+                        ) {
+                            object : java.io.FilterInputStream(change.source.open()) {
+                                private var count = 0L
+                                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                                    checkInterrupted()
+                                    val n = super.read(b, off, len)
+                                    if (n > 0) {
+                                        count += n
+                                        listener.onBytes(sent + count, totalBytes)
+                                    }
+                                    return n
+                                }
+                            }
+                        }
                         if (sha != change.sha) {
                             throw GitHubException(
                                 "\"${change.source.path}\" changed while it was being uploaded."
@@ -149,19 +170,28 @@ class GitHubUploader(private val api: GitHubApi) {
                         GitHubApi.NewEntry(change.source.path, change.mode, change.sha, null)
                     )
                 }
+                sent += change.source.size
+                listener.onBytes(sent, totalBytes)
                 if ((index + 1) % GitHubRequestPacer.FILES_PER_BATCH == 0 ||
                     batch.size >= MAX_BATCH_COUNT || batchSize >= MAX_BATCH_SIZE) {
+                    checkInterrupted()
+                    listener.onStage("Writing file tree…")
                     tree = api.createTree(owner, repo, tree, batch)
                     batch.clear()
                     batchSize = 0
                 }
             }
             if (batch.isNotEmpty()) {
+                checkInterrupted()
+                listener.onStage("Writing file tree…")
                 tree = api.createTree(owner, repo, tree, batch)
             }
             checkInterrupted()
+            listener.onStage("Creating commit…")
             val commit = api.createCommit(owner, repo, message, tree, currentHead)
             try {
+                checkInterrupted()
+                listener.onStage("Publishing to $branch…", true)
                 api.updateBranch(owner, repo, branch, commit)
                 return Result(commit, firstCount + changes.size, unchangedCount)
             } catch (e: GitHubException) {

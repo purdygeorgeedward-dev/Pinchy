@@ -107,6 +107,7 @@ class FileJobService : Service() {
 
         @MainThread
         private fun startJob(job: FileJob, context: Context) {
+            if (job is GitHubPushJob) job.queued()
             val instance = instance
             if (instance != null) {
                 instance.startJob(job)
@@ -249,6 +250,7 @@ class FileJobService : Service() {
 
         @MainThread
         fun cancelJob(id: Int) {
+            GitHubPushProgress.cancel(id)
             pendingJobs.removeFirst { it.id == id }
             instance?.cancelJob(id)
         }

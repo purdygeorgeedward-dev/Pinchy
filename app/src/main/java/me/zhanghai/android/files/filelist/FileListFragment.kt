@@ -216,9 +216,24 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View =
-        Binding.inflate(inflater, container, false)
-            .also { binding = it }
-            .root
+        android.widget.LinearLayout(inflater.context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            val panel = android.widget.LinearLayout(context).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                visibility = View.GONE
+            }
+            addView(object : android.widget.ScrollView(context) {
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    val limit = android.view.View.MeasureSpec.getSize(heightMeasureSpec) / 3
+                    super.onMeasure(widthMeasureSpec, android.view.View.MeasureSpec.makeMeasureSpec(
+                        limit, android.view.View.MeasureSpec.AT_MOST
+                    ))
+                }
+            }.apply { addView(panel) }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            this@FileListFragment.binding = Binding.inflate(inflater, container, false)
+            addView(binding.root, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+            me.zhanghai.android.files.filejob.GitHubPushProgress.attach(panel, viewLifecycleOwner)
+        }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
