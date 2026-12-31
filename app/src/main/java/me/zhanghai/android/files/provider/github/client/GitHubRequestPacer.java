@@ -10,7 +10,7 @@ import java.util.concurrent.locks.ReentrantLock;
 public final class GitHubRequestPacer {
     public static final long WRITE_SPACING_MILLIS = 1100;
     public static final int WRITES_PER_HOUR = 450;
-    public static final int FILES_PER_BATCH = 50;
+    public static final int FILES_PER_BATCH = 10;
     private static final long HOUR_MILLIS = 3_600_000L;
     private static final long WAIT_SLICE_MILLIS = 15_000L;
     public static final long MAX_AUTO_WAIT_MILLIS = 65 * 60_000L;

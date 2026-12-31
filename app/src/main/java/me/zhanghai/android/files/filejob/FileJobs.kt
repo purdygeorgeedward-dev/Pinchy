@@ -1206,7 +1206,10 @@ class GitHubPushJob(
                     }
 
                     override fun onBatch(batch: Int, batches: Int, done: Int, total: Int) {
-                        if (done == 0) started = android.os.SystemClock.elapsedRealtime()
+                        if (done == 0) {
+                            started = android.os.SystemClock.elapsedRealtime()
+                            bytePercent = 0
+                        }
                         batchNumber = batch
                         batchCount = batches
                         batchFileCount = GitHubRequestPacer.batchFileCount(total, done)

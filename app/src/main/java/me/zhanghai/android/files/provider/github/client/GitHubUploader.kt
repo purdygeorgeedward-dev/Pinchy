@@ -15,7 +15,7 @@ import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 
 /**
- * Uploads several files to one branch as one commit. This class has no Android dependency.
+ * Uploads several files to one branch in verified batches. This class has no Android dependency.
  *
  * Files that are already the same on GitHub are not sent again. Nothing is deleted, and the branch is
  * only ever moved forward.
@@ -38,7 +38,7 @@ class GitHubUploader(private val api: GitHubApi) {
 
         fun onUploading(done: Int, total: Int, path: String) {}
 
-        /** Actual staging groups of at most 50 changed files; the branch is still committed once. */
+        /** One commit per group of up to ten changed files. */
         fun onBatch(batch: Int, batches: Int, done: Int, total: Int) {}
 
         /** Called before files that exist with other content are replaced. */
@@ -65,19 +65,20 @@ class GitHubUploader(private val api: GitHubApi) {
         listener.onStage("Checking branch…")
         var head = api.getBranchHead(owner, repo, branch)
         var remaining = sources
-        var firstCount = 0
-        var firstCommitSha: String? = null
+        var publishedCount = 0
+        var skipped = 0
+        var lastCommitSha: String? = null
         if (head == null) {
             // An empty repository: its first file has to be committed on its own.
             val first = sources.first()
             checkInterrupted()
             listener.onStage("Committing first file · ${first.path}", true)
             api.createFirstFile(owner, repo, first.path, message, first.size, first.open)
-            firstCount = 1
+            publishedCount = 1
             remaining = sources.drop(1)
             head = api.getBranchHead(owner, repo, branch)
                 ?: throw GitHubException("GitHub did not create the first commit.")
-            firstCommitSha = head
+            lastCommitSha = head
             if (remaining.isEmpty()) {
                 return Result(head, 1, 0)
             }
@@ -86,7 +87,7 @@ class GitHubUploader(private val api: GitHubApi) {
         val confirmedPaths = mutableSetOf<String>()
         val trees = mutableMapOf<String, List<GitHubApi.TreeEntry>>()
         var attempt = 0
-        while (true) {
+        scan@ while (true) {
             var currentHead: String = head!!
             listener.onStage("Checking repository…")
             val rootTree = api.getCommitTree(owner, repo, currentHead)
@@ -113,8 +114,9 @@ class GitHubUploader(private val api: GitHubApi) {
                     changes.add(Change(source, sha, mode, existing != null))
                 }
             }
+            skipped += unchangedCount
             if (changes.isEmpty()) {
-                return Result(firstCommitSha, firstCount, unchangedCount)
+                return Result(lastCommitSha, publishedCount, skipped)
             }
             val replaced = changes.filter { it.replaces && it.source.path !in confirmedPaths }
                 .map { it.source.path }
@@ -172,7 +174,8 @@ class GitHubUploader(private val api: GitHubApi) {
                 }
                 sent += change.source.size
                 listener.onBytes(sent, totalBytes)
-                if ((index + 1) % GitHubRequestPacer.FILES_PER_BATCH == 0 ||
+                val boundary = (index + 1) % GitHubRequestPacer.FILES_PER_BATCH == 0 || index == changes.lastIndex
+                if (boundary ||
                     batch.size >= MAX_BATCH_COUNT || batchSize >= MAX_BATCH_SIZE) {
                     checkInterrupted()
                     listener.onStage("Writing file tree…")
@@ -180,50 +183,59 @@ class GitHubUploader(private val api: GitHubApi) {
                     batch.clear()
                     batchSize = 0
                 }
-            }
-            if (batch.isNotEmpty()) {
+                if (!boundary) continue
                 checkInterrupted()
-                listener.onStage("Writing file tree…")
-                tree = api.createTree(owner, repo, tree, batch)
-            }
-            checkInterrupted()
-            listener.onStage("Creating commit…")
-            val commit = api.createCommit(owner, repo, message, tree, currentHead)
-            try {
-                checkInterrupted()
-                listener.onStage("Publishing to $branch…", true)
-                var retries = 0
-                while (true) {
+                listener.onStage("Creating commit…")
+                val commit = api.createCommit(owner, repo, message, tree, currentHead)
+                try {
                     checkInterrupted()
-                    try {
-                        api.updateBranch(owner, repo, branch, commit)
-                        break
-                    } catch (error: GitHubException) {
-                        if (error.code !in 502..504 && error.code != 0 && error.code != 422) throw error
-                        listener.onStage("Verifying $branch after interrupted publish…", true)
-                        val actual = api.getBranchHead(owner, repo, branch)
-                        if (actual == commit) break
-                        if (actual != currentHead || error.code == 422 || retries >= 3) throw error
-                        listener.onStage("Retrying publish ${retries + 1}/3…", true)
+                    listener.onStage("Publishing to $branch…", true)
+                    var retries = 0
+                    while (true) {
+                        checkInterrupted()
                         try {
-                            Thread.sleep(2000L shl retries)
-                        } catch (interrupted: InterruptedException) {
-                            Thread.currentThread().interrupt()
-                            throw InterruptedIOException()
+                            api.updateBranch(owner, repo, branch, commit)
+                            break
+                        } catch (error: GitHubException) {
+                            if (error.code !in 502..504 && error.code != 0 && error.code != 422) throw error
+                            listener.onStage("Verifying $branch after interrupted publish…", true)
+                            val actual = api.getBranchHead(owner, repo, branch)
+                            if (actual == commit) break
+                            if (actual != currentHead || error.code == 422 || retries >= 3) throw error
+                            listener.onStage("Retrying publish ${retries + 1}/3…", true)
+                            try {
+                                Thread.sleep(2000L shl retries)
+                            } catch (interrupted: InterruptedException) {
+                                Thread.currentThread().interrupt()
+                                throw InterruptedIOException()
+                            }
+                            ++retries
                         }
-                        ++retries
                     }
+                    listener.onStage("Verifying commit ${commit.take(8)}…", true)
+                    if (api.getBranchHead(owner, repo, branch) != commit) {
+                        throw GitHubException("Branch changed during verification. Retry to check remaining files.")
+                    }
+                    currentHead = commit
+                    lastCommitSha = commit
+                    publishedCount += GitHubRequestPacer.batchFileCount(changes.size,
+                        index - index % GitHubRequestPacer.FILES_PER_BATCH)
+                    attempt = 0
+                    listener.onStage("Verified ${commit.take(8)} · $publishedCount files committed")
+                } catch (e: GitHubException) {
+                    // 422 means someone else pushed in the meantime. Start over on top of their commit.
+                    val newHead = if (e.code == 422) api.getBranchHead(owner, repo, branch) else null
+                    if (newHead == null || newHead == currentHead || ++attempt > MAX_CONFLICTS) {
+                        throw e
+                    }
+                    val start = index - index % GitHubRequestPacer.FILES_PER_BATCH
+                    remaining = changes.drop(start).map { it.source }
+                    confirmedPaths.clear()
+                    head = newHead
+                    continue@scan
                 }
-                return Result(commit, firstCount + changes.size, unchangedCount)
-            } catch (e: GitHubException) {
-                // 422 means someone else pushed in the meantime. Start over on top of their commit.
-                val newHead = if (e.code == 422) api.getBranchHead(owner, repo, branch) else null
-                if (newHead == null || newHead == currentHead || ++attempt > MAX_CONFLICTS) {
-                    throw e
-                }
-                currentHead = newHead
-                head = currentHead
             }
+            return Result(lastCommitSha, publishedCount, skipped)
         }
     }
 
