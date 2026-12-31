@@ -31,3 +31,27 @@ jobs:
         name: app-debug.apk
         path: app/build/outputs/apk/debug/app-debug.apk
         retention-days: 10
+
+  publish-alpha6:
+    if: github.ref == 'refs/heads/build/0.1.0-alpha.6' && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: app-debug.apk
+    - name: Verify signed APK and post Alpha 6
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -eu
+        tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+        apk=Pinchy-0.1.0-alpha.6.apk
+        mv app-debug.apk "$apk"
+        "$tools/apksigner" verify --print-certs "$apk"
+        "$tools/aapt" dump badging "$apk" > manifest.txt
+        grep "^package: .*versionCode='46' .*versionName='0.1.0-alpha.6'" manifest.txt
+        sha256sum "$apk" > "$apk.sha256"
+        gh release create v0.1.0-alpha.6 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Pinchy 0.1.0 Alpha 6 (46)" --notes "Android debug APK. GitHub pushes publish and verify up to 10 changed files per commit, show live progress and retry transient gateway errors. List and grid text scale with previews. Settings → Interface → List style offers Plain, Lines and Gray bars. A different signing key from an earlier debug build can prevent an in-place update."

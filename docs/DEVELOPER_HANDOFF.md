@@ -176,3 +176,5 @@ Owner asked: default to the Android system black/white setting, not the original
 - Dec 30, 2026: owner asked to include file count with the batch report. Each batch now shows its actual file count, e.g. “Sending batch 1 of 3 (50 files)” and “Sending batch 3 of 3 (20 files)” for 120 files, with singular form for one file. Pacing and one-commit semantics unchanged.
 
 - Dec 30, 2026. Supersedes the 50-file staging policy. Publish up to 10 changed files per commit. Verify branch head before proceeding. An empty repository still requires one initial file. Retry scans skip identical files. Test 21 changed files with an interrupted second batch and confirm the first ten remain published, then retry and check 10 + 1 remaining. Keep existing write pacing.
+
+- Dec 30, 2026. Owner requested Alpha 6 (46) build and prerelease. Check APK signature and version before publishing. Device verification pending.
