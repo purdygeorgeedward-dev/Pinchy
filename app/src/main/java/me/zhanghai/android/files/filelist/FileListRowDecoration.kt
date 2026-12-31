@@ -1,4 +1,4 @@
-/* Pinchy: optional neutral gray list rules or alternating row backgrounds. */
+/* Pinchy: optional neutral gray list rules or alternating pairs of rows. */
 package me.zhanghai.android.files.filelist
 
 import android.content.res.Configuration
@@ -16,10 +16,10 @@ class FileListRowDecoration(private val isList: () -> Boolean) : RecyclerView.It
         val resources = parent.resources
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
-        // Composites onto white/black as #D6D6D6/#333333 (lines), #F0F0F0/#1A1A1A (bars).
+        // Composites onto white/black as #D6D6D6/#333333 (lines), #F7F7F7/#0F0F0F (bars).
         paint.color = when (style) {
             "lines" -> if (dark) 0x33FFFFFF else 0x29000000
-            else -> if (dark) 0x1AFFFFFF else 0x0F000000
+            else -> if (dark) 0x0FFFFFFF else 0x08000000
         }
         val thickness = (0.5f * resources.displayMetrics.density).coerceAtLeast(1f)
         val saved = canvas.save()
@@ -34,7 +34,7 @@ class FileListRowDecoration(private val isList: () -> Boolean) : RecyclerView.It
             val left = child.left + child.translationX
             val right = child.right + child.translationX
             if (style == "bars") {
-                if (position % 2 == 1) canvas.drawRect(left, top, right, bottom, paint)
+                if (position % 4 < 2) canvas.drawRect(left, top, right, bottom, paint)
             } else if (position > 0) {
                 canvas.drawRect(left, top, right, top + thickness, paint)
             }

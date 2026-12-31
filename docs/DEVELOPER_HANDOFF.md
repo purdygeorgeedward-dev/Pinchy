@@ -178,3 +178,5 @@ Owner asked: default to the Android system black/white setting, not the original
 - Dec 30, 2026. Supersedes the 50-file staging policy. Publish up to 10 changed files per commit. Verify branch head before proceeding. An empty repository still requires one initial file. Retry scans skip identical files. Test 21 changed files with an interrupted second batch and confirm the first ten remain published, then retry and check 10 + 1 remaining. Keep existing write pacing.
 
 - Dec 30, 2026. Owner requested Alpha 6 (46) build and prerelease. Check APK signature and version before publishing. Device verification pending.
+
+- Dec 30, 2026. Gray bars now shade rows 1–2, 5–6 and so on by adapter position at 8/255 black or 15/255 white. Check while scrolling on light and dark backgrounds. Lines and grid unchanged.
