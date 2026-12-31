@@ -192,7 +192,28 @@ class GitHubUploader(private val api: GitHubApi) {
             try {
                 checkInterrupted()
                 listener.onStage("Publishing to $branch…", true)
-                api.updateBranch(owner, repo, branch, commit)
+                var retries = 0
+                while (true) {
+                    checkInterrupted()
+                    try {
+                        api.updateBranch(owner, repo, branch, commit)
+                        break
+                    } catch (error: GitHubException) {
+                        if (error.code !in 502..504 && error.code != 0 && error.code != 422) throw error
+                        listener.onStage("Verifying $branch after interrupted publish…", true)
+                        val actual = api.getBranchHead(owner, repo, branch)
+                        if (actual == commit) break
+                        if (actual != currentHead || error.code == 422 || retries >= 3) throw error
+                        listener.onStage("Retrying publish ${retries + 1}/3…", true)
+                        try {
+                            Thread.sleep(2000L shl retries)
+                        } catch (interrupted: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            throw InterruptedIOException()
+                        }
+                        ++retries
+                    }
+                }
                 return Result(commit, firstCount + changes.size, unchangedCount)
             } catch (e: GitHubException) {
                 // 422 means someone else pushed in the meantime. Start over on top of their commit.

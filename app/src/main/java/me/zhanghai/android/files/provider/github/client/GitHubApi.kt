@@ -289,6 +289,20 @@ class GitHubApi(
                     return response
                 }
                 val message = response.use { errorMessage(it) }
+                // Replay reads and immutable Git objects only. A blob body opens a fresh stream.
+                // Ref updates are reconciled by the uploader before any repeat write.
+                val replayable = !mutation || (method == "POST" &&
+                    (url.endsWith("/git/blobs") || url.endsWith("/git/trees") ||
+                        url.endsWith("/git/commits")))
+                if (replayable && code in 502..504 && attempt < MAX_RETRIES) {
+                    val delay = maxOf(2000L shl attempt,
+                        (retryAfter ?: 0L).coerceIn(0L, 86400L) * 1000L)
+                    if (delay <= GitHubRequestPacer.MAX_AUTO_WAIT_MILLIS) {
+                        pacer.deferFor(delay)
+                        ++attempt
+                        continue
+                    }
+                }
                 val isRateLimit = code == 429 || (code == 403 &&
                     (retryAfter != null || exhausted || message.contains("rate limit", ignoreCase = true)))
                 if (isRateLimit) {
